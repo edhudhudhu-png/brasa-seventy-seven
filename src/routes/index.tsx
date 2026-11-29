@@ -169,7 +169,13 @@ function Index() {
           const next = { ...current };
           for (const category of extraCategories) if (!next[category]) next[category] = [];
           for (const [category, items] of Object.entries(saved)) {
-            next[category] = items.map((item) => ({ name: item.name, desc: item.desc || "", ingredients: item.ingredients, accompaniments: item.accompaniments, price: item.price }));
+            next[category] = [...(next[category] || [])];
+            for (const item of items) {
+              const existingIndex = next[category].findIndex((current) => current.name.toLowerCase() === item.name.toLowerCase());
+              const updated: Item = { name: item.name, desc: item.desc || "", ingredients: item.ingredients, accompaniments: item.accompaniments, price: item.price, img: item.img };
+              if (existingIndex >= 0) next[category][existingIndex] = { ...next[category][existingIndex], ...updated, img: item.img || next[category][existingIndex].img };
+              else next[category].push(updated);
+            }
           }
           for (const category of hiddenCategories) delete next[category];
           for (const [category, items] of Object.entries(next)) next[category] = items.filter((item) => !hiddenProducts.includes(`${category}::${item.name}`));
