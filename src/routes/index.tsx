@@ -164,7 +164,7 @@ function Index() {
       const extraCategories = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]") as string[];
       const hiddenCategories = JSON.parse(localStorage.getItem(HIDDEN_CATEGORIES_KEY) || "[]") as string[];
       const hiddenProducts = JSON.parse(localStorage.getItem(HIDDEN_PRODUCTS_KEY) || "[]") as string[];
-      if (Object.keys(saved).length) {
+      if (Object.keys(saved).length || extraCategories.length || hiddenCategories.length || hiddenProducts.length) {
         setCatalog((current) => {
           const next = { ...current };
           for (const category of extraCategories) if (!next[category]) next[category] = [];
