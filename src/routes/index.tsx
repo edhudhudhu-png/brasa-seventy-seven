@@ -31,7 +31,6 @@ const CATALOG_STORAGE_KEY = "padilhas-catalog-v1";
 const CATEGORIES_KEY = "padilhas-categories-v1";
 const HIDDEN_CATEGORIES_KEY = "padilhas-hidden-categories-v1";
 const HIDDEN_PRODUCTS_KEY = "padilhas-hidden-products-v1";
-export { menu, combos };
 const menu: Record<string, Item[]> = {
   Burgers: [
     { name: "Padilhas Burguer", desc: "Blend artesanal 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
@@ -52,6 +51,7 @@ const combos: Item[] = [
   { name: "Combo Duplo", desc: "2 hambúrgueres + batata frita + 2 refrigerantes", price: "R$ 59,90", img: bacon },
   { name: "Combo Família", desc: "4 hambúrgueres + 4 batatas + 4 refrigerantes", price: "R$ 129,90", img: bbq },
 ];
+export { menu, combos };
 const features = [
   { icon: Beef, t: "Carne artesanal", d: "Selecionada e preparada na brasa." },
   { icon: Wheat, t: "Pão fresco", d: "Produzido diariamente para mais sabor." },
