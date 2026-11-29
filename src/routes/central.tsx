@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, FileImage, LoaderCircle, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowLeft, FileImage, LoaderCircle, Plus, Save, Trash2, Upload, X } from "lucide-react";
 
 export const Route = createFileRoute("/central")({
   head: () => ({ meta: [{ title: "Central de controle — Padilhas Burguer" }] }),
