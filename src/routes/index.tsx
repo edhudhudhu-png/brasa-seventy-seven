@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star } from "lucide-react";
+import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star } from "lucide-react";
 import burgerClosed from "../assets/brasa-burger-closed.png";
 import hero from "../assets/brasa-hero.jpg";
 import bacon from "../assets/burger-bacon.jpg";
@@ -76,7 +76,7 @@ function Card({ i }: { i: Item }) {
         <p className="mt-1 text-sm text-muted-foreground">{i.desc}</p>
         <div className="mt-4 flex items-center justify-between">
           <strong className="text-lg text-brand">{i.price}</strong>
-          <a href={wa(`Olá! Quero pedir ${i.name}.`)} target="_blank" rel="noreferrer" className="rounded-full border border-border px-4 py-2 text-xs font-bold uppercase hover:bg-primary hover:text-primary-foreground">Adicionar</a>
+          <a href={wa(`Olá! Quero pedir ${i.name}.`)} target="_blank" rel="noreferrer" className="rounded-full border border-border px-5 py-3 text-xs font-bold uppercase hover:bg-primary hover:text-primary-foreground">Adicionar</a>
         </div>
       </div>
     </article>
@@ -85,19 +85,31 @@ function Card({ i }: { i: Item }) {
 
 function Index() {
   const [tab, setTab] = useState("Burgers");
+  const [open, setOpen] = useState(false);
+  const links = [["Início", "inicio"], ["Cardápio", "cardapio"], ["Sobre", "historia"], ["Galeria", "galeria"], ["Contato", "contato"]];
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
-      <header className="sticky top-3 z-50 mx-auto mt-3 flex max-w-6xl items-center justify-between rounded-full border border-border bg-background/80 px-6 py-3 backdrop-blur-md mx-3 lg:mx-auto">
+      <header className="sticky top-3 z-50 mx-3 mt-3 flex max-w-6xl flex-wrap items-center justify-between rounded-3xl border border-border bg-background/90 px-4 py-2 backdrop-blur-md sm:px-6 sm:py-3 xl:mx-auto">
         <a href="#inicio" className="font-display text-2xl font-black italic">BRASA <span className="text-brand">77</span></a>
         <nav className="hidden gap-8 text-xs font-bold uppercase text-muted-foreground md:flex">
-          {[["Início", "inicio"], ["Cardápio", "cardapio"], ["Sobre", "historia"], ["Galeria", "galeria"], ["Contato", "contato"]].map(([l, id]) => (
+          {links.map(([l, id]) => (
             <a key={id} href={`#${id}`} className="hover:text-brand">{l}</a>
           ))}
         </nav>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           <ShoppingBag className="hidden h-5 w-5 sm:block" />
-          <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} bg-primary py-2 text-primary-foreground hover:bg-primary/90`}>Fazer pedido <ArrowRight className="h-4 w-4" /></a>
+          <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} bg-primary px-4 py-2 text-xs text-primary-foreground hover:bg-primary/90 sm:px-6 sm:text-sm`}>Fazer pedido <ArrowRight className="hidden h-4 w-4 sm:block" /></a>
+          <button type="button" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-11 items-center justify-center rounded-full border border-border md:hidden">
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
+        {open && (
+          <nav className="flex w-full flex-col py-2 md:hidden">
+            {links.map(([l, id]) => (
+              <a key={id} href={`#${id}`} onClick={() => setOpen(false)} className="border-t border-border py-3 text-sm font-bold uppercase hover:text-brand">{l}</a>
+            ))}
+          </nav>
+        )}
       </header>
 
       <section id="inicio" className="relative" style={{ backgroundImage: "var(--glow)" }}>
@@ -107,18 +119,18 @@ function Index() {
             <h1 className={`${display} mt-4 text-7xl md:text-9xl`}>Brasa <span className="text-brand">77</span></h1>
             <h2 className="font-display mt-2 text-4xl font-extrabold uppercase leading-none md:text-5xl">O hambúrguer que merece sua fome.</h2>
             <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na brasa, ingredientes de verdade e sabor que fica na memória.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#cardapio" className={`${btn} bg-primary text-primary-foreground hover:bg-primary/90`}>Ver cardápio <ArrowRight className="h-4 w-4" /></a>
-              <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} border border-border hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></a>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a href="#cardapio" className={`${btn} justify-center bg-primary text-primary-foreground hover:bg-primary/90`}>Ver cardápio <ArrowRight className="h-4 w-4" /></a>
+              <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} justify-center border border-border hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></a>
             </div>
           </div>
           <div className="relative">
             <span className={`${display} pointer-events-none absolute inset-0 flex items-center justify-center text-[10rem] text-foreground/5`}>B77</span>
             <img src={burgerClosed} alt="Hambúrguer Brasa 77 completo" width={1024} height={1024} className="relative mx-auto w-full max-w-lg drop-shadow-2xl" />
-            <p className={`${display} absolute right-0 top-0 rotate-6 text-4xl text-brand md:text-5xl`}>Sabor<br />em cada<br />camada!</p>
+            <p className={`${display} absolute right-0 top-0 rotate-6 text-3xl text-brand sm:text-4xl md:text-5xl`}>Sabor<br />em cada<br />camada!</p>
           </div>
         </div>
-        <div className="mx-auto grid max-w-6xl grid-cols-1 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 mx-6 lg:mx-auto">
+        <div className="mx-6 grid max-w-6xl grid-cols-1 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 xl:mx-auto">
           {features.map(({ icon: Icon, t, d }) => (
             <div key={t} className="flex items-center gap-4 border-border p-6 lg:border-r last:border-r-0">
               <Icon className="h-9 w-9 shrink-0 text-brand" />
@@ -130,10 +142,10 @@ function Index() {
 
       <section id="cardapio" className="mx-auto max-w-6xl px-6 py-24">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div><Eyebrow>Destaques do nosso</Eyebrow><h2 className={`${display} text-7xl`}>Cardápio</h2></div>
-          <div className="flex gap-6 border-b border-border text-xs font-bold uppercase">
+          <div><Eyebrow>Destaques do nosso</Eyebrow><h2 className={`${display} text-6xl sm:text-7xl`}>Cardápio</h2></div>
+          <div className="-mx-6 flex w-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 text-xs font-bold uppercase sm:mx-0 sm:w-auto sm:gap-6 sm:border-b sm:border-border sm:px-0">
             {Object.keys(menu).map((k) => (
-              <button key={k} onClick={() => setTab(k)} className={`pb-3 ${tab === k ? "border-b-2 border-primary text-brand" : "text-muted-foreground"}`}>{k}</button>
+              <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2.5 sm:rounded-none sm:px-0 sm:pb-3 ${tab === k ? "bg-primary text-primary-foreground sm:border-b-2 sm:border-primary sm:bg-transparent sm:text-brand" : "border border-border text-muted-foreground sm:border-0"}`}>{k}</button>
             ))}
           </div>
         </div>
@@ -167,7 +179,7 @@ function Index() {
 
       <section id="contato" className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
         <img src={fries} alt="Batatas e brasas, imagem conceitual" loading="lazy" width={1600} height={700} className="absolute inset-0 h-full w-full object-cover opacity-50" />
-        <div className="relative px-10 py-20">
+        <div className="relative px-6 py-16 sm:px-10 sm:py-20">
           <h2 className={`${display} text-6xl`}>Bateu a fome?</h2>
           <p className="mt-3 text-lg">Seu próximo burger está a poucos cliques.</p>
           <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} mt-8 bg-primary text-primary-foreground hover:bg-primary/90`}>Pedir agora <ArrowRight className="h-4 w-4" /></a>
@@ -179,7 +191,7 @@ function Index() {
           <div><Eyebrow>Galeria</Eyebrow><h2 className={`${display} max-w-xl text-5xl`}>Momentos que valem a pena compartilhar.</h2></div>
           <a href="https://instagram.com/brasa77burger" target="_blank" rel="noreferrer" className={`${btn} border border-border hover:bg-accent`}>Ver galeria <ArrowRight className="h-4 w-4" /></a>
         </div>
-        <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {[hero, bacon, grill, spicy].map((src, n) => (
             <img key={n} src={src} alt={`Galeria Brasa 77 ${n + 1}, imagem conceitual`} loading="lazy" width={600} height={600} className="aspect-square w-full rounded-xl object-cover" />
           ))}
@@ -199,10 +211,14 @@ function Index() {
         </div>
       </section>
 
-      <footer className="border-t border-border py-10 text-center text-sm text-muted-foreground">
+      <footer className="border-t border-border pb-28 pt-10 md:pb-10 text-center text-sm text-muted-foreground">
         <p className="font-display text-2xl font-black italic text-foreground">BRASA <span className="text-brand">77</span></p>
         <p className="mt-2">© {new Date().getFullYear()} Brasa 77. Hambúrgueres artesanais.</p>
       </footer>
+
+      <a href={orderLink} target="_blank" rel="noreferrer" className="fixed inset-x-4 bottom-4 z-50 flex items-center justify-center gap-2 rounded-full bg-primary py-4 text-sm font-bold uppercase text-primary-foreground shadow-2xl md:hidden">
+        <MessageCircle className="h-5 w-5" /> Pedir pelo WhatsApp
+      </a>
     </div>
   );
 }
