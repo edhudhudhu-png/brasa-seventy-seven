@@ -198,7 +198,7 @@ function CatalogControl() {
 
         <section className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
           <h2 className="text-xl font-extrabold">2. Envie os prints</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Pode selecionar várias imagens de uma vez ou adicionar mais prints depois. Os prints servem para leitura do texto; escolha a foto de cada produto na etapa de revisão.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Envie um print por vez ou selecione vários de uma vez, inclusive em lotes separados. Os prints são usados somente para ler nomes, descrições e preços: as imagens não são cadastradas como fotos dos produtos. Se quiser, adicione fotos manualmente na revisão.</p>
           <button onClick={() => inputRef.current?.click()} className="mt-5 flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-background p-6 text-center transition hover:border-primary"><Upload className="h-8 w-8 text-brand" /><span className="font-bold">Selecionar prints em lote</span><span className="text-xs text-muted-foreground">PNG, JPG ou WEBP · múltiplos arquivos</span></button>
           <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => chooseFiles(event.target.files)} />
           {files.length > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-sm font-semibold">{files.length} imagem(ns) selecionada(s)</span><button onClick={() => setFiles([])} className="text-sm text-muted-foreground underline">Limpar seleção</button></div>}
