@@ -8,7 +8,7 @@ export const Route = createFileRoute("/central")({
   component: CatalogControl,
 });
 
-type DraftItem = { id: string; name: string; description: string; ingredients: string; accompaniments: string; price: string; category: string };
+type DraftItem = { id: string; name: string; description: string; ingredients: string; accompaniments: string; price: string; category: string; img?: string };
 type StoredItem = { name: string; desc: string; ingredients?: string; accompaniments?: string; price: string; img?: string; category?: string };
 type CatalogMap = Record<string, StoredItem[]>;
 declare global { interface Window { Tesseract?: { recognize: (image: File, language: string, options?: object) => Promise<{ data: { text: string } }> } } }
@@ -43,6 +43,20 @@ function parseItems(text: string, category: string): DraftItem[] {
     found.push({ id: crypto.randomUUID(), name, description, ingredients, accompaniments, price, category });
   }
   return found;
+}
+
+async function compressProductImage(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error("Selecione um arquivo de imagem válido.");
+  const source = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / Math.max(source.width, source.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(source.width * scale);
+  canvas.height = Math.round(source.height * scale);
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Não foi possível processar a foto.");
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  source.close();
+  return canvas.toDataURL("image/jpeg", 0.82);
 }
 
 async function loadOcr() {
@@ -134,6 +148,20 @@ function CatalogControl() {
     } finally { setBusy(false); }
   };
   const addManual = () => setDrafts((items) => [...items, { id: crypto.randomUUID(), name: "", description: "", ingredients: "", accompaniments: "", price: "", category }]);
+  const setExistingPhoto = async (cat: string, name: string, file?: File) => {
+    if (!file) return;
+    try {
+      const img = await compressProductImage(file);
+      const next = { ...savedCatalog, [cat]: [...(savedCatalog[cat] || [])] };
+      const index = next[cat].findIndex((item) => item.name === name);
+      const current = existingProducts.find((item) => item.category === cat && item.name === name);
+      const updated = { name, desc: current?.desc || "", price: current?.price || "", ...next[cat][index], img };
+      if (index >= 0) next[cat][index] = updated; else next[cat].push(updated);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      setSavedCatalog(next);
+      setMessage("Foto atualizada com sucesso neste navegador.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível salvar a foto."); }
+  };
   const save = () => {
     const valid = drafts.filter((item) => item.name.trim() && item.price.trim());
     if (!valid.length) { setMessage("Preencha pelo menos o nome e o preço de um produto."); return; }
@@ -141,7 +169,7 @@ function CatalogControl() {
     try { existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { existing = {}; }
     for (const item of valid) {
       const list = existing[item.category] ?? [];
-      const product: StoredItem = { name: item.name.trim(), desc: item.description.trim(), ingredients: item.ingredients.trim(), accompaniments: item.accompaniments.trim(), price: item.price.startsWith("R$") ? item.price : `R$ ${item.price}` };
+      const product: StoredItem = { name: item.name.trim(), desc: item.description.trim(), ingredients: item.ingredients.trim(), accompaniments: item.accompaniments.trim(), price: item.price.startsWith("R$") ? item.price : `R$ ${item.price}`, img: item.img };
       const duplicate = list.findIndex((saved) => saved.name.toLowerCase() === product.name.toLowerCase());
       if (duplicate >= 0) list[duplicate] = { ...list[duplicate], ...product };
       else list.push(product);
@@ -170,7 +198,7 @@ function CatalogControl() {
 
         <section className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
           <h2 className="text-xl font-extrabold">2. Envie os prints</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Pode selecionar várias imagens de uma vez ou adicionar mais prints depois. As imagens são lidas no navegador e não viram fotos dos produtos.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Pode selecionar várias imagens de uma vez ou adicionar mais prints depois. Os prints servem para leitura do texto; escolha a foto de cada produto na etapa de revisão.</p>
           <button onClick={() => inputRef.current?.click()} className="mt-5 flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-background p-6 text-center transition hover:border-primary"><Upload className="h-8 w-8 text-brand" /><span className="font-bold">Selecionar prints em lote</span><span className="text-xs text-muted-foreground">PNG, JPG ou WEBP · múltiplos arquivos</span></button>
           <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => chooseFiles(event.target.files)} />
           {files.length > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-sm font-semibold">{files.length} imagem(ns) selecionada(s)</span><button onClick={() => setFiles([])} className="text-sm text-muted-foreground underline">Limpar seleção</button></div>}
@@ -181,8 +209,8 @@ function CatalogControl() {
 
         <section className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">3. Revise os produtos</h2><p className="mt-1 text-sm text-muted-foreground">Confira a leitura automática. Você pode corrigir qualquer informação.</p></div><button onClick={addManual} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-bold"><Plus className="h-4 w-4" /> Adicionar manualmente</button></div>
-          {drafts.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">Seus produtos identificados aparecerão aqui.</div> : <div className="mt-5 space-y-4">{drafts.map((item, index) => <article key={item.id} className="rounded-xl border border-border bg-background p-4"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold uppercase text-brand">Produto {index + 1}</span><button onClick={() => setDrafts((items) => items.filter((entry) => entry.id !== item.id))} aria-label="Remover produto" className="rounded-full p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold uppercase text-muted-foreground">Nome<input value={item.name} onChange={(event) => updateDraft(item.id, { name: event.target.value })} placeholder="Nome do produto" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Preço<input value={item.price} onChange={(event) => updateDraft(item.id, { price: event.target.value })} placeholder="Ex.: 29,90" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Ingredientes<input value={item.ingredients} onChange={(event) => updateDraft(item.id, { ingredients: event.target.value })} placeholder="Ex.: blend 160g, cheddar, bacon" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Acompanhamentos<input value={item.accompaniments} onChange={(event) => updateDraft(item.id, { accompaniments: event.target.value })} placeholder="Ex.: batata frita e molho da casa" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Categoria<select value={item.category} onChange={(event) => updateDraft(item.id, { category: event.target.value })} className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground">{categories.map((cat) => <option key={cat}>{cat}</option>)}</select></label><label className="text-xs font-bold uppercase text-muted-foreground">Descrição (opcional)<input value={item.description} onChange={(event) => updateDraft(item.id, { description: event.target.value })} placeholder="Ingredientes e detalhes" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label></div></article>)}</div>}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-muted-foreground">As fotos dos produtos ficam em branco para você adicionar depois.</span><button onClick={save} disabled={!drafts.length} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold uppercase text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" /> Salvar produtos</button></div>
+          {drafts.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">Seus produtos identificados aparecerão aqui.</div> : <div className="mt-5 space-y-4">{drafts.map((item, index) => <article key={item.id} className="rounded-xl border border-border bg-background p-4"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold uppercase text-brand">Produto {index + 1}</span><button onClick={() => setDrafts((items) => items.filter((entry) => entry.id !== item.id))} aria-label="Remover produto" className="rounded-full p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold uppercase text-muted-foreground">Foto do produto<input type="file" accept="image/*" onChange={async (event) => { const file = event.target.files?.[0]; if (file) { try { updateDraft(item.id, { img: await compressProductImage(file) }); } catch (error) { setMessage(error instanceof Error ? error.message : "Falha ao carregar foto."); } } }} className="mt-1 block w-full text-xs normal-case" />{item.img && <img src={item.img} alt={item.name || "Prévia do produto"} className="mt-2 h-24 w-32 rounded-lg object-cover" />}</label><label className="text-xs font-bold uppercase text-muted-foreground">Nome<input value={item.name} onChange={(event) => updateDraft(item.id, { name: event.target.value })} placeholder="Nome do produto" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Preço<input value={item.price} onChange={(event) => updateDraft(item.id, { price: event.target.value })} placeholder="Ex.: 29,90" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Ingredientes<input value={item.ingredients} onChange={(event) => updateDraft(item.id, { ingredients: event.target.value })} placeholder="Ex.: blend 160g, cheddar, bacon" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Acompanhamentos<input value={item.accompaniments} onChange={(event) => updateDraft(item.id, { accompaniments: event.target.value })} placeholder="Ex.: batata frita e molho da casa" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Categoria<select value={item.category} onChange={(event) => updateDraft(item.id, { category: event.target.value })} className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground">{categories.map((cat) => <option key={cat}>{cat}</option>)}</select></label><label className="text-xs font-bold uppercase text-muted-foreground">Descrição (opcional)<input value={item.description} onChange={(event) => updateDraft(item.id, { description: event.target.value })} placeholder="Ingredientes e detalhes" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label></div></article>)}</div>}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-muted-foreground">Adicione uma foto agora ou deixe para trocar quando quiser na seção de gerenciamento.</span><button onClick={save} disabled={!drafts.length} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold uppercase text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" /> Salvar produtos</button></div>
         </section>
 
         <section className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
@@ -191,7 +219,7 @@ function CatalogControl() {
           <div className="mt-5 space-y-5">
             {categories.filter((cat) => !hiddenCategories.includes(cat)).map((cat) => <div key={cat} className="rounded-xl border border-border p-4">
               <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Tags className="h-4 w-4 text-brand" /><h3 className="font-extrabold">{cat}</h3><span className="text-xs text-muted-foreground">{existingProducts.filter((p) => p.category === cat).length} produto(s)</span></div><button onClick={() => removeCategory(cat)} className="inline-flex items-center gap-1 rounded-full border border-destructive/30 px-3 py-2 text-xs font-bold text-destructive"><Trash2 className="h-3.5 w-3.5" /> Excluir categoria</button></div>
-              <div className="mt-3 divide-y divide-border">{existingProducts.filter((p) => p.category === cat).map((product) => <div key={product.name} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="font-semibold">{product.name}</p><p className="text-xs text-muted-foreground">{product.price}</p></div><button onClick={() => removeProduct(cat, product.name)} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive/10"><Trash2 className="h-3.5 w-3.5" /> Excluir</button></div>)}</div>
+              <div className="mt-3 divide-y divide-border">{existingProducts.filter((p) => p.category === cat).map((product) => <div key={product.name} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex items-center gap-3">{product.img && <img src={product.img} alt="" className="h-14 w-14 rounded-lg object-cover" />}<div><p className="font-semibold">{product.name}</p><p className="text-xs text-muted-foreground">{product.price}</p><label className="mt-1 inline-block cursor-pointer text-xs font-bold text-brand underline">Alterar foto<input type="file" accept="image/*" className="hidden" onChange={(event) => setExistingPhoto(cat, product.name, event.target.files?.[0])} /></label></div></div><button onClick={() => removeProduct(cat, product.name)} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive/10"><Trash2 className="h-3.5 w-3.5" /> Excluir</button></div>)}</div>
             </div>)}
           </div>
         </section>
