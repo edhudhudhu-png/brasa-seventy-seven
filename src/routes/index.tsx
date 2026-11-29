@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star } from "lucide-react";
 import burgerClosed from "../assets/brasa-burger-closed.png";
+import layers from "../assets/brasa-burger-layers.png";
 import hero from "../assets/brasa-hero.jpg";
 import bacon from "../assets/burger-bacon.jpg";
 import bbq from "../assets/burger-bbq.jpg";
@@ -60,6 +61,68 @@ const reviews = [
 const display = "font-display font-black italic uppercase leading-[0.9] tracking-tight";
 const btn = "inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold uppercase transition-colors";
 
+const slices = [
+  { top: 0, bottom: 27, closedY: 172, depth: 24 },
+  { top: 25, bottom: 42, closedY: 100, depth: 18 },
+  { top: 39, bottom: 53, closedY: 55, depth: 12 },
+  { top: 50, bottom: 63, closedY: 10, depth: 8 },
+  { top: 60, bottom: 74, closedY: -34, depth: 12 },
+  { top: 71, bottom: 88, closedY: -84, depth: 18 },
+  { top: 85, bottom: 100, closedY: -150, depth: 24 },
+];
+
+function Embers({ count = 12 }: { count?: number }) {
+  return (
+    <div className="embers" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => <i key={i} style={{ "--i": i + 1 } as CSSProperties} />)}
+    </div>
+  );
+}
+
+// Burger opens into layers as the page scrolls (eased toward the scroll target each frame).
+function BurgerStage() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const mobile = window.matchMedia("(max-width: 767px)");
+    let raf = 0, cur = 0, target = 0;
+    const tick = () => {
+      cur += (target - cur) * (mobile.matches ? 0.22 : 0.14);
+      if (Math.abs(target - cur) < 0.001) cur = target;
+      el.style.setProperty("--burger-progress", cur.toFixed(4));
+      raf = Math.abs(target - cur) > 0.001 ? requestAnimationFrame(tick) : 0;
+    };
+    const onScroll = () => {
+      target = Math.min(1, Math.max(0, window.scrollY / (mobile.matches ? 390 : 620)));
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+  return (
+    <div ref={ref} className="burger-stage" aria-label="Hambúrguer Brasa 77 abrindo suas camadas conforme a rolagem">
+      <div className="burger-brand" aria-hidden="true">BRASA <span>77</span></div>
+      <div className="burger-glow" />
+      <img src={burgerClosed} alt="Hambúrguer Brasa 77 completo" width={768} height={768} fetchPriority="high" className="burger-closed" />
+      <div className="burger-slices" aria-hidden="true">
+        {slices.map((sl, i) => (
+          <div key={i} className="burger-slice" style={{ clipPath: `inset(${sl.top}% 0 ${100 - sl.bottom}% 0)`, "--closed-y": `${sl.closedY}px`, "--depth": `${sl.depth}px`, "--slice-index": i } as CSSProperties}>
+            <img src={layers} alt="" />
+          </div>
+        ))}
+      </div>
+      <Embers />
+    </div>
+  );
+}
+
 function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="font-display text-sm font-extrabold italic uppercase text-brand">{children}</p>;
 }
@@ -86,6 +149,13 @@ function Card({ i }: { i: Item }) {
 function Index() {
   const [tab, setTab] = useState("Burgers");
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
+    }), { threshold: 0.12 });
+    document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
   const links = [["Início", "inicio"], ["Cardápio", "cardapio"], ["Sobre", "historia"], ["Galeria", "galeria"], ["Contato", "contato"]];
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
@@ -114,7 +184,7 @@ function Index() {
 
       <section id="inicio" className="relative" style={{ backgroundImage: "var(--glow)" }}>
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2 md:py-28">
-          <div>
+          <div className="hero-copy-in">
             <Eyebrow>Hambúrgueres artesanais</Eyebrow>
             <h1 className={`${display} mt-4 text-7xl md:text-9xl`}>Brasa <span className="text-brand">77</span></h1>
             <h2 className="font-display mt-2 text-4xl font-extrabold uppercase leading-none md:text-5xl">O hambúrguer que merece sua fome.</h2>
@@ -124,13 +194,12 @@ function Index() {
               <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} justify-center border border-border hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></a>
             </div>
           </div>
-          <div className="relative">
-            <span className={`${display} pointer-events-none absolute inset-0 flex items-center justify-center text-[10rem] text-foreground/5`}>B77</span>
-            <img src={burgerClosed} alt="Hambúrguer Brasa 77 completo" width={1024} height={1024} className="relative mx-auto w-full max-w-lg drop-shadow-2xl" />
-            <p className={`${display} absolute right-0 top-0 rotate-6 text-3xl text-brand sm:text-4xl md:text-5xl`}>Sabor<br />em cada<br />camada!</p>
+          <div className="hero-image-in relative -mx-6 h-[390px] md:mx-0 md:h-[600px]">
+            <BurgerStage />
+            <p className={`${display} ember-float absolute right-4 top-4 z-10 text-3xl text-brand sm:text-4xl md:text-5xl`}>Sabor<br />em cada<br />camada!</p>
           </div>
         </div>
-        <div className="mx-6 grid max-w-6xl grid-cols-1 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 xl:mx-auto">
+        <div data-reveal className="mx-6 grid max-w-6xl grid-cols-1 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 xl:mx-auto">
           {features.map(({ icon: Icon, t, d }) => (
             <div key={t} className="flex items-center gap-4 border-border p-6 lg:border-r last:border-r-0">
               <Icon className="h-9 w-9 shrink-0 text-brand" />
@@ -140,7 +209,7 @@ function Index() {
         </div>
       </section>
 
-      <section id="cardapio" className="mx-auto max-w-6xl px-6 py-24">
+      <section id="cardapio" data-reveal className="mx-auto max-w-6xl px-6 py-24">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div><Eyebrow>Destaques do nosso</Eyebrow><h2 className={`${display} text-6xl sm:text-7xl`}>Cardápio</h2></div>
           <div className="-mx-6 flex w-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 text-xs font-bold uppercase sm:mx-0 sm:w-auto sm:gap-6 sm:border-b sm:border-border sm:px-0">
@@ -152,7 +221,7 @@ function Index() {
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(menu[tab] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2">
+      <section data-reveal className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2">
         <img src={hero} alt="Hambúrguer Brasa 77, imagem conceitual" loading="lazy" width={800} height={800} className="aspect-square w-full rounded-xl object-cover" />
         <div>
           <Eyebrow>Uma verdadeira</Eyebrow>
@@ -162,8 +231,11 @@ function Index() {
         </div>
       </section>
 
-      <section id="historia" className="relative my-16">
-        <img src={grill} alt="Carne na brasa, imagem conceitual" loading="lazy" width={1600} height={900} className="absolute inset-0 h-full w-full object-cover opacity-40" />
+      <section id="historia" data-reveal className="relative my-16 overflow-hidden">
+        <div className="grill-reveal">
+          <img src={grill} alt="Carne na brasa, imagem conceitual" loading="lazy" width={1600} height={900} className="h-full w-full object-cover opacity-40" />
+        </div>
+        <Embers count={9} />
         <div className="relative mx-auto max-w-6xl px-6 py-32">
           <Eyebrow>Nossa brasa</Eyebrow>
           <h2 className={`${display} max-w-2xl text-6xl`}>Mais que uma hamburgueria, uma paixão.</h2>
@@ -171,13 +243,13 @@ function Index() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-16">
+      <section data-reveal className="mx-auto max-w-6xl px-6 py-16">
         <Eyebrow>Combos especiais</Eyebrow>
         <h2 className={`${display} text-6xl`}>Escolha o seu favorito</h2>
         <div className="mt-10 grid gap-6 md:grid-cols-3">{combos.map((i) => <Card key={i.name} i={i} />)}</div>
       </section>
 
-      <section id="contato" className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
+      <section id="contato" data-reveal className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
         <img src={fries} alt="Batatas e brasas, imagem conceitual" loading="lazy" width={1600} height={700} className="absolute inset-0 h-full w-full object-cover opacity-50" />
         <div className="relative px-6 py-16 sm:px-10 sm:py-20">
           <h2 className={`${display} text-6xl`}>Bateu a fome?</h2>
@@ -186,7 +258,7 @@ function Index() {
         </div>
       </section>
 
-      <section id="galeria" className="mx-auto max-w-6xl px-6 py-16">
+      <section id="galeria" data-reveal className="mx-auto max-w-6xl px-6 py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div><Eyebrow>Galeria</Eyebrow><h2 className={`${display} max-w-xl text-5xl`}>Momentos que valem a pena compartilhar.</h2></div>
           <a href="https://instagram.com/brasa77burger" target="_blank" rel="noreferrer" className={`${btn} border border-border hover:bg-accent`}>Ver galeria <ArrowRight className="h-4 w-4" /></a>
@@ -198,7 +270,7 @@ function Index() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-16">
+      <section data-reveal className="mx-auto max-w-6xl px-6 py-16">
         <Eyebrow>Depoimentos demonstrativos</Eyebrow>
         <h2 className={`${display} text-5xl`}>O que nossos clientes poderiam dizer</h2>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
