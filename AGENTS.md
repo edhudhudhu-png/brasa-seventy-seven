@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Brasa 77 landing page lives in src/routes/index.tsx with menu data inline; orders go through WhatsApp links (no cart backend) to mirror the original site.

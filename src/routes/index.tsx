@@ -1,23 +1,208 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star } from "lucide-react";
+import burgerClosed from "../assets/brasa-burger-closed.png";
+import hero from "../assets/brasa-hero.jpg";
+import bacon from "../assets/burger-bacon.jpg";
+import bbq from "../assets/burger-bbq.jpg";
+import mushroom from "../assets/burger-mushroom.jpg";
+import spicy from "../assets/burger-spicy.jpg";
+import grill from "../assets/brasa-grill.jpg";
+import fries from "../assets/brasa-fries.jpg";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Brasa 77 — Hambúrgueres artesanais" },
+      { name: "description", content: "Carne na brasa, ingredientes de verdade e sabor que fica na memória." },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+const WA = "https://wa.me/5511987654321?text=";
+const wa = (t: string) => WA + encodeURIComponent(t);
+const orderLink = wa("Olá! Quero fazer um pedido na Brasa 77.");
+
+type Item = { name: string; desc: string; price: string; img: string; tag?: string };
+const menu: Record<string, Item[]> = {
+  Burgers: [
+    { name: "Brasa 77", desc: "Blend artesanal 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
+    { name: "Cheddar Bacon", desc: "Blend artesanal 160g, cheddar duplo, bacon crocante e maionese defumada.", price: "R$ 36,90", img: bacon },
+    { name: "BBQ Onion", desc: "Blend 160g, cheddar, bacon, cebola caramelizada e molho barbecue.", price: "R$ 34,90", img: bbq },
+    { name: "Mushroom Burger", desc: "Blend artesanal, queijo prato, cogumelos salteados e molho especial.", price: "R$ 39,90", img: mushroom },
+    { name: "Spicy Burger", desc: "Blend 160g, cheddar, pimenta, jalapeño e molho picante da casa.", price: "R$ 34,90", img: spicy, tag: "Novo" },
+  ],
+  Acompanhamentos: [
+    { name: "Batata na Brasa", desc: "Batata rústica crocante com sal e alecrim.", price: "R$ 18,90", img: fries },
+  ],
+  Bebidas: [
+    { name: "Refrigerante lata", desc: "350ml, consulte os sabores.", price: "R$ 7,90", img: fries },
+  ],
+};
+const combos: Item[] = [
+  { name: "Combo Clássico", desc: "1 hambúrguer + batata frita + refrigerante", price: "R$ 49,90", img: hero },
+  { name: "Combo Duplo", desc: "2 hambúrgueres + batata frita + 2 refrigerantes", price: "R$ 59,90", img: bacon },
+  { name: "Combo Família", desc: "4 hambúrgueres + 4 batatas + 4 refrigerantes", price: "R$ 129,90", img: bbq },
+];
+const features = [
+  { icon: Beef, t: "Carne artesanal", d: "Selecionada e preparada na brasa." },
+  { icon: Wheat, t: "Pão fresco", d: "Produzido diariamente para mais sabor." },
+  { icon: Sparkles, t: "Ingredientes selecionados", d: "Qualidade em cada detalhe." },
+  { icon: Flame, t: "Feito na brasa", d: "O verdadeiro sabor do fogo." },
+];
+const reviews = [
+  "O hambúrguer é absurdo de bom! A carne tem muito sabor e o bacon é crocante na medida.",
+  "Ambiente muito bonito, atendimento excelente e o lanche chegou perfeito.",
+  "O cheddar e o molho da casa fazem muita diferença em cada mordida.",
+];
+
+const display = "font-display font-black italic uppercase leading-[0.9] tracking-tight";
+const btn = "inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold uppercase transition-colors";
+
+function Eyebrow({ children }: { children: React.ReactNode }) {
+  return <p className="font-display text-sm font-extrabold italic uppercase text-brand">{children}</p>;
+}
+
+function Card({ i }: { i: Item }) {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <article className="group overflow-hidden rounded-xl border border-border bg-card">
+      <div className="relative aspect-[4/3] overflow-hidden">
+        <img src={i.img} alt={`${i.name}, imagem conceitual`} loading="lazy" width={800} height={600} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        {i.tag && <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase text-primary-foreground">{i.tag}</span>}
+      </div>
+      <div className="p-5">
+        <h3 className="font-display text-2xl font-extrabold uppercase">{i.name}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{i.desc}</p>
+        <div className="mt-4 flex items-center justify-between">
+          <strong className="text-lg text-brand">{i.price}</strong>
+          <a href={wa(`Olá! Quero pedir ${i.name}.`)} target="_blank" rel="noreferrer" className="rounded-full border border-border px-4 py-2 text-xs font-bold uppercase hover:bg-primary hover:text-primary-foreground">Adicionar</a>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Index() {
+  const [tab, setTab] = useState("Burgers");
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-background">
+      <header className="sticky top-3 z-50 mx-auto mt-3 flex max-w-6xl items-center justify-between rounded-full border border-border bg-background/80 px-6 py-3 backdrop-blur-md mx-3 lg:mx-auto">
+        <a href="#inicio" className="font-display text-2xl font-black italic">BRASA <span className="text-brand">77</span></a>
+        <nav className="hidden gap-8 text-xs font-bold uppercase text-muted-foreground md:flex">
+          {[["Início", "inicio"], ["Cardápio", "cardapio"], ["Sobre", "historia"], ["Galeria", "galeria"], ["Contato", "contato"]].map(([l, id]) => (
+            <a key={id} href={`#${id}`} className="hover:text-brand">{l}</a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-4">
+          <ShoppingBag className="hidden h-5 w-5 sm:block" />
+          <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} bg-primary py-2 text-primary-foreground hover:bg-primary/90`}>Fazer pedido <ArrowRight className="h-4 w-4" /></a>
+        </div>
+      </header>
+
+      <section id="inicio" className="relative" style={{ backgroundImage: "var(--glow)" }}>
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2 md:py-28">
+          <div>
+            <Eyebrow>Hambúrgueres artesanais</Eyebrow>
+            <h1 className={`${display} mt-4 text-7xl md:text-9xl`}>Brasa <span className="text-brand">77</span></h1>
+            <h2 className="font-display mt-2 text-4xl font-extrabold uppercase leading-none md:text-5xl">O hambúrguer que merece sua fome.</h2>
+            <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na brasa, ingredientes de verdade e sabor que fica na memória.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#cardapio" className={`${btn} bg-primary text-primary-foreground hover:bg-primary/90`}>Ver cardápio <ArrowRight className="h-4 w-4" /></a>
+              <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} border border-border hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></a>
+            </div>
+          </div>
+          <div className="relative">
+            <span className={`${display} pointer-events-none absolute inset-0 flex items-center justify-center text-[10rem] text-foreground/5`}>B77</span>
+            <img src={burgerClosed} alt="Hambúrguer Brasa 77 completo" width={1024} height={1024} className="relative mx-auto w-full max-w-lg drop-shadow-2xl" />
+            <p className={`${display} absolute right-0 top-0 rotate-6 text-4xl text-brand md:text-5xl`}>Sabor<br />em cada<br />camada!</p>
+          </div>
+        </div>
+        <div className="mx-auto grid max-w-6xl grid-cols-1 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-2 lg:grid-cols-4 mx-6 lg:mx-auto">
+          {features.map(({ icon: Icon, t, d }) => (
+            <div key={t} className="flex items-center gap-4 border-border p-6 lg:border-r last:border-r-0">
+              <Icon className="h-9 w-9 shrink-0 text-brand" />
+              <div><h3 className="text-sm font-bold uppercase">{t}</h3><p className="text-xs text-muted-foreground">{d}</p></div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="cardapio" className="mx-auto max-w-6xl px-6 py-24">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div><Eyebrow>Destaques do nosso</Eyebrow><h2 className={`${display} text-7xl`}>Cardápio</h2></div>
+          <div className="flex gap-6 border-b border-border text-xs font-bold uppercase">
+            {Object.keys(menu).map((k) => (
+              <button key={k} onClick={() => setTab(k)} className={`pb-3 ${tab === k ? "border-b-2 border-primary text-brand" : "text-muted-foreground"}`}>{k}</button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(menu[tab] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
+      </section>
+
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2">
+        <img src={hero} alt="Hambúrguer Brasa 77, imagem conceitual" loading="lazy" width={800} height={800} className="aspect-square w-full rounded-xl object-cover" />
+        <div>
+          <Eyebrow>Uma verdadeira</Eyebrow>
+          <h2 className={`${display} text-6xl`}>Experiência</h2>
+          <p className="mt-6 text-lg text-muted-foreground">Aqui, cada ingrediente tem um propósito. Da seleção da carne ao toque final do molho, tudo é pensado para entregar o melhor sabor em cada mordida.</p>
+          <a href="#historia" className={`${btn} mt-8 border border-border hover:bg-accent`}>Conheça nossa história <ArrowRight className="h-4 w-4" /></a>
+        </div>
+      </section>
+
+      <section id="historia" className="relative my-16">
+        <img src={grill} alt="Carne na brasa, imagem conceitual" loading="lazy" width={1600} height={900} className="absolute inset-0 h-full w-full object-cover opacity-40" />
+        <div className="relative mx-auto max-w-6xl px-6 py-32">
+          <Eyebrow>Nossa brasa</Eyebrow>
+          <h2 className={`${display} max-w-2xl text-6xl`}>Mais que uma hamburgueria, uma paixão.</h2>
+          <p className="mt-6 max-w-xl text-lg text-muted-foreground">Na Brasa 77, o fogo encontra ingredientes selecionados para criar camadas de sabor. Uma experiência direta, intensa e preparada com cuidado.</p>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <Eyebrow>Combos especiais</Eyebrow>
+        <h2 className={`${display} text-6xl`}>Escolha o seu favorito</h2>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">{combos.map((i) => <Card key={i.name} i={i} />)}</div>
+      </section>
+
+      <section id="contato" className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
+        <img src={fries} alt="Batatas e brasas, imagem conceitual" loading="lazy" width={1600} height={700} className="absolute inset-0 h-full w-full object-cover opacity-50" />
+        <div className="relative px-10 py-20">
+          <h2 className={`${display} text-6xl`}>Bateu a fome?</h2>
+          <p className="mt-3 text-lg">Seu próximo burger está a poucos cliques.</p>
+          <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} mt-8 bg-primary text-primary-foreground hover:bg-primary/90`}>Pedir agora <ArrowRight className="h-4 w-4" /></a>
+        </div>
+      </section>
+
+      <section id="galeria" className="mx-auto max-w-6xl px-6 py-16">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div><Eyebrow>Galeria</Eyebrow><h2 className={`${display} max-w-xl text-5xl`}>Momentos que valem a pena compartilhar.</h2></div>
+          <a href="https://instagram.com/brasa77burger" target="_blank" rel="noreferrer" className={`${btn} border border-border hover:bg-accent`}>Ver galeria <ArrowRight className="h-4 w-4" /></a>
+        </div>
+        <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-4">
+          {[hero, bacon, grill, spicy].map((src, n) => (
+            <img key={n} src={src} alt={`Galeria Brasa 77 ${n + 1}, imagem conceitual`} loading="lazy" width={600} height={600} className="aspect-square w-full rounded-xl object-cover" />
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 py-16">
+        <Eyebrow>Depoimentos demonstrativos</Eyebrow>
+        <h2 className={`${display} text-5xl`}>O que nossos clientes poderiam dizer</h2>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {reviews.map((r) => (
+            <blockquote key={r} className="rounded-xl border border-border bg-card p-6">
+              <div className="flex gap-1 text-brand">{Array.from({ length: 5 }).map((_, k) => <Star key={k} className="h-4 w-4 fill-current" />)}</div>
+              <p className="mt-4 text-muted-foreground">“{r}”</p>
+            </blockquote>
+          ))}
+        </div>
+      </section>
+
+      <footer className="border-t border-border py-10 text-center text-sm text-muted-foreground">
+        <p className="font-display text-2xl font-black italic text-foreground">BRASA <span className="text-brand">77</span></p>
+        <p className="mt-2">© {new Date().getFullYear()} Brasa 77. Hambúrgueres artesanais.</p>
+      </footer>
     </div>
   );
 }
