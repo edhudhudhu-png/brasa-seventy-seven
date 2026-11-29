@@ -26,7 +26,8 @@ const WA = "https://wa.me/5511987654321?text=";
 const wa = (t: string) => WA + encodeURIComponent(t);
 const orderLink = wa("Olá! Quero fazer um pedido na Padilhas Burguer.");
 
-type Item = { name: string; desc: string; price: string; img: string; tag?: string };
+type Item = { name: string; desc: string; price: string; img?: string; tag?: string };
+const CATALOG_STORAGE_KEY = "padilhas-catalog-v1";
 const menu: Record<string, Item[]> = {
   Burgers: [
     { name: "Padilhas Burguer", desc: "Blend artesanal 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
@@ -132,7 +133,7 @@ function Card({ i }: { i: Item }) {
   return (
     <article className="group overflow-hidden rounded-xl border border-border bg-card">
       <div className="relative aspect-[4/3] overflow-hidden">
-        <img src={i.img} alt={`${i.name}, imagem conceitual`} loading="lazy" width={800} height={600} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        {i.img ? <img src={i.img} alt={`${i.name}, imagem conceitual`} loading="lazy" width={800} height={600} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-secondary/70 text-muted-foreground"><ShoppingBag className="h-9 w-9 opacity-40" /><span className="text-xs font-bold uppercase tracking-widest">Foto em breve</span></div>}
         {i.tag && <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase text-primary-foreground">{i.tag}</span>}
       </div>
       <div className="p-5">
@@ -150,6 +151,21 @@ function Card({ i }: { i: Item }) {
 function Index() {
   const [tab, setTab] = useState("Burgers");
   const [open, setOpen] = useState(false);
+  const [catalog, setCatalog] = useState<Record<string, Item[]>>({ ...menu, Combos: combos });
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CATALOG_STORAGE_KEY) || "{}") as Record<string, { name: string; desc?: string; price: string }[]>;
+      if (Object.keys(saved).length) {
+        setCatalog((current) => {
+          const next = { ...current };
+          for (const [category, items] of Object.entries(saved)) {
+            next[category] = items.map((item) => ({ name: item.name, desc: item.desc || "", price: item.price }));
+          }
+          return next;
+        });
+      }
+    } catch (error) { console.error("Não foi possível carregar o cardápio salvo.", error); }
+  }, []);
   useEffect(() => {
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
@@ -216,12 +232,12 @@ function Index() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div><Eyebrow>Destaques do nosso</Eyebrow><h2 className={`${display} text-6xl sm:text-7xl`}>Cardápio</h2></div>
           <div className="-mx-6 flex w-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 text-xs font-bold uppercase sm:mx-0 sm:w-auto sm:gap-6 sm:border-b sm:border-border sm:px-0">
-            {Object.keys(menu).map((k) => (
+            {Object.keys(catalog).map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2.5 sm:rounded-none sm:px-0 sm:pb-3 ${tab === k ? "bg-primary text-primary-foreground sm:border-b-2 sm:border-primary sm:bg-transparent sm:text-brand" : "border border-border text-muted-foreground sm:border-0"}`}>{k}</button>
             ))}
           </div>
         </div>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(menu[tab] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(catalog[tab] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
       </section>
 
       <section data-reveal className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2">
@@ -249,7 +265,7 @@ function Index() {
       <section data-reveal className="mx-auto max-w-6xl px-6 py-16">
         <Eyebrow>Combos especiais</Eyebrow>
         <h2 className={`${display} text-6xl`}>Escolha o seu favorito</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">{combos.map((i) => <Card key={i.name} i={i} />)}</div>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">{(catalog.Combos ?? combos).map((i) => <Card key={i.name} i={i} />)}</div>
       </section>
 
       <section id="contato" data-reveal className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
@@ -289,6 +305,7 @@ function Index() {
       <footer className="border-t border-border pb-28 pt-10 md:pb-10 text-center text-sm text-muted-foreground">
         <p className="font-display text-2xl font-black italic text-foreground">PADILHAS <span className="text-brand">BURGUER</span></p>
         <p className="mt-2">© {new Date().getFullYear()} Padilhas Burguer. Hambúrgueres artesanais.</p>
+        <a href="/central" className="mt-3 inline-flex text-xs font-bold uppercase tracking-wider text-muted-foreground/70 transition hover:text-brand">Central de controle</a>
       </footer>
 
       <a href={orderLink} target="_blank" rel="noreferrer" className="fixed inset-x-4 bottom-4 z-50 flex items-center justify-center gap-2 rounded-full bg-primary py-4 text-sm font-bold uppercase text-primary-foreground shadow-2xl md:hidden">
