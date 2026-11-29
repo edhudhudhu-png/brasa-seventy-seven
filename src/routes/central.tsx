@@ -171,7 +171,7 @@ function CatalogControl() {
       const list = existing[item.category] ?? [];
       const product: StoredItem = { name: item.name.trim(), desc: item.description.trim(), ingredients: item.ingredients.trim(), accompaniments: item.accompaniments.trim(), price: item.price.startsWith("R$") ? item.price : `R$ ${item.price}`, img: item.img };
       const duplicate = list.findIndex((saved) => saved.name.toLowerCase() === product.name.toLowerCase());
-      if (duplicate >= 0) list[duplicate] = { ...list[duplicate], ...product };
+      if (duplicate >= 0) list[duplicate] = { ...list[duplicate], ...product, img: product.img ?? list[duplicate].img };
       else list.push(product);
       existing[item.category] = list;
     }
