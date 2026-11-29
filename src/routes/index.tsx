@@ -14,7 +14,7 @@ import fries from "../assets/brasa-fries.jpg";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Brasa 77 — Hambúrgueres artesanais" },
+      { title: "Padilhas Burguer — Hambúrgueres artesanais" },
       { name: "description", content: "Carne na brasa, ingredientes de verdade e sabor que fica na memória." },
     ],
   }),
@@ -23,12 +23,12 @@ export const Route = createFileRoute("/")({
 
 const WA = "https://wa.me/5511987654321?text=";
 const wa = (t: string) => WA + encodeURIComponent(t);
-const orderLink = wa("Olá! Quero fazer um pedido na Brasa 77.");
+const orderLink = wa("Olá! Quero fazer um pedido na Padilhas Burguer.");
 
 type Item = { name: string; desc: string; price: string; img: string; tag?: string };
 const menu: Record<string, Item[]> = {
   Burgers: [
-    { name: "Brasa 77", desc: "Blend artesanal 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
+    { name: "Padilhas Burguer", desc: "Blend artesanal 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
     { name: "Cheddar Bacon", desc: "Blend artesanal 160g, cheddar duplo, bacon crocante e maionese defumada.", price: "R$ 36,90", img: bacon },
     { name: "BBQ Onion", desc: "Blend 160g, cheddar, bacon, cebola caramelizada e molho barbecue.", price: "R$ 34,90", img: bbq },
     { name: "Mushroom Burger", desc: "Blend artesanal, queijo prato, cogumelos salteados e molho especial.", price: "R$ 39,90", img: mushroom },
@@ -107,10 +107,10 @@ function BurgerStage() {
     };
   }, []);
   return (
-    <div ref={ref} className="burger-stage" aria-label="Hambúrguer Brasa 77 abrindo suas camadas conforme a rolagem">
+    <div ref={ref} className="burger-stage" aria-label="Hambúrguer Padilhas Burguer abrindo suas camadas conforme a rolagem">
       <div className="burger-brand" aria-hidden="true">BRASA <span>77</span></div>
       <div className="burger-glow" />
-      <img src={burgerClosed} alt="Hambúrguer Brasa 77 completo" width={768} height={768} fetchPriority="high" className="burger-closed" />
+      <img src={burgerClosed} alt="Hambúrguer Padilhas Burguer completo" width={768} height={768} fetchPriority="high" className="burger-closed" />
       <div className="burger-slices" aria-hidden="true">
         {slices.map((sl, i) => (
           <div key={i} className="burger-slice" style={{ clipPath: `inset(${sl.top}% 0 ${100 - sl.bottom}% 0)`, "--closed-y": `${sl.closedY}px`, "--depth": `${sl.depth}px`, "--slice-index": i } as CSSProperties}>
@@ -222,7 +222,7 @@ function Index() {
       </section>
 
       <section data-reveal className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2">
-        <img src={hero} alt="Hambúrguer Brasa 77, imagem conceitual" loading="lazy" width={800} height={800} className="aspect-square w-full rounded-xl object-cover" />
+        <img src={hero} alt="Hambúrguer Padilhas Burguer, imagem conceitual" loading="lazy" width={800} height={800} className="aspect-square w-full rounded-xl object-cover" />
         <div>
           <Eyebrow>Uma verdadeira</Eyebrow>
           <h2 className={`${display} text-6xl`}>Experiência</h2>
@@ -239,7 +239,7 @@ function Index() {
         <div className="relative mx-auto max-w-6xl px-6 py-32">
           <Eyebrow>Nossa brasa</Eyebrow>
           <h2 className={`${display} max-w-2xl text-6xl`}>Mais que uma hamburgueria, uma paixão.</h2>
-          <p className="mt-6 max-w-xl text-lg text-muted-foreground">Na Brasa 77, o fogo encontra ingredientes selecionados para criar camadas de sabor. Uma experiência direta, intensa e preparada com cuidado.</p>
+          <p className="mt-6 max-w-xl text-lg text-muted-foreground">Na Padilhas Burguer, o fogo encontra ingredientes selecionados para criar camadas de sabor. Uma experiência direta, intensa e preparada com cuidado.</p>
         </div>
       </section>
 
@@ -265,7 +265,7 @@ function Index() {
         </div>
         <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {[hero, bacon, grill, spicy].map((src, n) => (
-            <img key={n} src={src} alt={`Galeria Brasa 77 ${n + 1}, imagem conceitual`} loading="lazy" width={600} height={600} className="aspect-square w-full rounded-xl object-cover" />
+            <img key={n} src={src} alt={`Galeria Padilhas Burguer ${n + 1}, imagem conceitual`} loading="lazy" width={600} height={600} className="aspect-square w-full rounded-xl object-cover" />
           ))}
         </div>
       </section>
@@ -285,7 +285,7 @@ function Index() {
 
       <footer className="border-t border-border pb-28 pt-10 md:pb-10 text-center text-sm text-muted-foreground">
         <p className="font-display text-2xl font-black italic text-foreground">BRASA <span className="text-brand">77</span></p>
-        <p className="mt-2">© {new Date().getFullYear()} Brasa 77. Hambúrgueres artesanais.</p>
+        <p className="mt-2">© {new Date().getFullYear()} Padilhas Burguer. Hambúrgueres artesanais.</p>
       </footer>
 
       <a href={orderLink} target="_blank" rel="noreferrer" className="fixed inset-x-4 bottom-4 z-50 flex items-center justify-center gap-2 rounded-full bg-primary py-4 text-sm font-bold uppercase text-primary-foreground shadow-2xl md:hidden">
