@@ -24,15 +24,15 @@ function parsePrice(line: string) {
   return match?.[0]?.replace(/R\$\s*/, "").replace(",", ".") ?? "";
 }
 function parseItems(text: string, category: string): DraftItem[] {
-  const lines = text.split(/\\r?\\n/).map((line) => line.replace(/\\s+/g, " ").trim()).filter(Boolean);
+  const lines = text.split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
   const found: DraftItem[] = [];
   for (let i = 0; i < lines.length; i++) {
     const price = parsePrice(lines[i]);
     if (!price) continue;
-    const inlineName = lines[i].replace(/(?:R\\$\\s*)?\\d{1,3}(?:[.,]\\d{2})/g, "").replace(/[•|–—-]/g, " ").trim();
+    const inlineName = lines[i].replace(/(?:R\$\s*)?\d{1,3}(?:[.,]\d{2})/g, "").replace(/[•|–—-]/g, " ").trim();
     const previous = lines[i - 1] ?? "";
-    const name = (inlineName.length >= 3 ? inlineName : previous).replace(/\\s{2,}/g, " ").trim();
-    if (!name || name.length < 3 || /^\\d+$/.test(name)) continue;
+    const name = (inlineName.length >= 3 ? inlineName : previous).replace(/\s{2,}/g, " ").trim();
+    if (!name || name.length < 3 || /^\d+$/.test(name)) continue;
     const details = lines.slice(Math.max(0, i - 4), i).filter((line) => line !== name && !parsePrice(line));
     const ingredientLines = details.filter((line) => /ingrediente|blend|queijo|bacon| cheddar|alface|tomate|molho|cebola|p[aã]o|carne|frango|calabresa|presunto/i.test(line));
     const accompanimentLines = details.filter((line) => /acompanha|acompanhamento|batata|fritas|anel de cebola|porção|porcao|molho extra|bebida/i.test(line));
