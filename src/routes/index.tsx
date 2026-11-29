@@ -10,6 +10,7 @@ import mushroom from "../assets/burger-mushroom.jpg";
 import spicy from "../assets/burger-spicy.jpg";
 import grill from "../assets/brasa-grill.jpg";
 import fries from "../assets/brasa-fries.jpg";
+import logo from "../assets/padilhas-logo.webp";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -160,7 +161,9 @@ function Index() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
       <header className="sticky top-3 z-50 mx-3 mt-3 flex max-w-6xl flex-wrap items-center justify-between rounded-3xl border border-border bg-background/90 px-4 py-2 backdrop-blur-md sm:px-6 sm:py-3 xl:mx-auto">
-        <a href="#inicio" className="font-display text-2xl font-black italic">PADILHAS <span className="text-brand">BURGUER</span></a>
+        <a href="#inicio" aria-label="Padilhas Burguer — início" className="flex shrink-0 items-center">
+          <img src={logo} alt="Logo Padilhas Burguer" width={64} height={64} className="h-12 w-12 object-contain sm:h-14 sm:w-14" />
+        </a>
         <nav className="hidden gap-8 text-xs font-bold uppercase text-muted-foreground md:flex">
           {links.map(([l, id]) => (
             <a key={id} href={`#${id}`} className="hover:text-brand">{l}</a>
