@@ -34,9 +34,11 @@ function parseItems(text: string, category: string): DraftItem[] {
     const name = (inlineName.length >= 3 ? inlineName : previous).replace(/\\s{2,}/g, " ").trim();
     if (!name || name.length < 3 || /^\\d+$/.test(name)) continue;
     const details = lines.slice(Math.max(0, i - 4), i).filter((line) => line !== name && !parsePrice(line));
-    const ingredients = details.filter((line) => /ingrediente|blend|queijo|bacon| cheddar|alface|tomate|molho|cebola|p[aã]o|carne|frango|calabresa|presunto/i.test(line)).join(", ");
-    const accompaniments = details.filter((line) => /acompanha|acompanhamento|batata|fritas|anel de cebola|porção|porcao|molho extra|bebida/i.test(line)).join(", ");
-    const description = details.filter((line) => line !== ingredients && line !== accompaniments).join(" ");
+    const ingredientLines = details.filter((line) => /ingrediente|blend|queijo|bacon| cheddar|alface|tomate|molho|cebola|p[aã]o|carne|frango|calabresa|presunto/i.test(line));
+    const accompanimentLines = details.filter((line) => /acompanha|acompanhamento|batata|fritas|anel de cebola|porção|porcao|molho extra|bebida/i.test(line));
+    const ingredients = ingredientLines.join(", ");
+    const accompaniments = accompanimentLines.join(", ");
+    const description = details.filter((line) => !ingredientLines.includes(line) && !accompanimentLines.includes(line)).join(" ");
     if (found.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.price === price)) continue;
     found.push({ id: crypto.randomUUID(), name, description, ingredients, accompaniments, price, category });
   }
