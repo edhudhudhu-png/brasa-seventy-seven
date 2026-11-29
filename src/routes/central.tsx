@@ -33,7 +33,7 @@ function parseItems(text: string, category: string): DraftItem[] {
     const previous = lines[i - 1] ?? "";
     const name = (inlineName.length >= 3 ? inlineName : previous).replace(/\\s{2,}/g, " ").trim();
     if (!name || name.length < 3 || /^\\d+$/.test(name)) continue;
-    const details = lines.slice(i + 1, i + 5).filter((line) => !parsePrice(line));
+    const details = lines.slice(Math.max(0, i - 4), i).filter((line) => line !== name && !parsePrice(line));
     const ingredients = details.filter((line) => /ingrediente|blend|queijo|bacon| cheddar|alface|tomate|molho|cebola|p[aã]o|carne|frango|calabresa|presunto/i.test(line)).join(", ");
     const accompaniments = details.filter((line) => /acompanha|acompanhamento|batata|fritas|anel de cebola|porção|porcao|molho extra|bebida/i.test(line)).join(", ");
     const description = details.filter((line) => line !== ingredients && line !== accompaniments).join(" ");
