@@ -108,7 +108,7 @@ function BurgerStage() {
   }, []);
   return (
     <div ref={ref} className="burger-stage" aria-label="Hambúrguer Padilhas Burguer abrindo suas camadas conforme a rolagem">
-      <div className="burger-brand" aria-hidden="true">BRASA <span>77</span></div>
+      <div className="burger-brand" aria-hidden="true">PADILHAS <span>BURGUER</span></div>
       <div className="burger-glow" />
       <img src={burgerClosed} alt="Hambúrguer Padilhas Burguer completo" width={768} height={768} fetchPriority="high" className="burger-closed" />
       <div className="burger-slices" aria-hidden="true">
@@ -160,7 +160,7 @@ function Index() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
       <header className="sticky top-3 z-50 mx-3 mt-3 flex max-w-6xl flex-wrap items-center justify-between rounded-3xl border border-border bg-background/90 px-4 py-2 backdrop-blur-md sm:px-6 sm:py-3 xl:mx-auto">
-        <a href="#inicio" className="font-display text-2xl font-black italic">BRASA <span className="text-brand">77</span></a>
+        <a href="#inicio" className="font-display text-2xl font-black italic">PADILHAS <span className="text-brand">BURGUER</span></a>
         <nav className="hidden gap-8 text-xs font-bold uppercase text-muted-foreground md:flex">
           {links.map(([l, id]) => (
             <a key={id} href={`#${id}`} className="hover:text-brand">{l}</a>
@@ -186,7 +186,7 @@ function Index() {
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2 md:py-28">
           <div className="hero-copy-in">
             <Eyebrow>Hambúrgueres artesanais</Eyebrow>
-            <h1 className={`${display} mt-4 text-7xl md:text-9xl`}>Brasa <span className="text-brand">77</span></h1>
+            <h1 className={`${display} mt-4 text-7xl md:text-9xl`}>Padilhas <span className="text-brand">Burguer</span></h1>
             <h2 className="font-display mt-2 text-4xl font-extrabold uppercase leading-none md:text-5xl">O hambúrguer que merece sua fome.</h2>
             <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na brasa, ingredientes de verdade e sabor que fica na memória.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -284,7 +284,7 @@ function Index() {
       </section>
 
       <footer className="border-t border-border pb-28 pt-10 md:pb-10 text-center text-sm text-muted-foreground">
-        <p className="font-display text-2xl font-black italic text-foreground">BRASA <span className="text-brand">77</span></p>
+        <p className="font-display text-2xl font-black italic text-foreground">PADILHAS <span className="text-brand">BURGUER</span></p>
         <p className="mt-2">© {new Date().getFullYear()} Padilhas Burguer. Hambúrgueres artesanais.</p>
       </footer>
 
