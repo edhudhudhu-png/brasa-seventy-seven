@@ -26,8 +26,12 @@ const WA = "https://wa.me/5511987654321?text=";
 const wa = (t: string) => WA + encodeURIComponent(t);
 const orderLink = wa("Olá! Quero fazer um pedido na Padilhas Burguer.");
 
-type Item = { name: string; desc: string; price: string; img?: string; tag?: string };
+type Item = { name: string; desc: string; price: string; img?: string; tag?: string; ingredients?: string; accompaniments?: string };
 const CATALOG_STORAGE_KEY = "padilhas-catalog-v1";
+const CATEGORIES_KEY = "padilhas-categories-v1";
+const HIDDEN_CATEGORIES_KEY = "padilhas-hidden-categories-v1";
+const HIDDEN_PRODUCTS_KEY = "padilhas-hidden-products-v1";
+export { menu, combos };
 const menu: Record<string, Item[]> = {
   Burgers: [
     { name: "Padilhas Burguer", desc: "Blend artesanal 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
@@ -139,6 +143,8 @@ function Card({ i }: { i: Item }) {
       <div className="p-5">
         <h3 className="font-display text-2xl font-extrabold uppercase">{i.name}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{i.desc}</p>
+        {i.ingredients && <p className="mt-2 text-xs text-muted-foreground"><strong className="text-foreground">Ingredientes:</strong> {i.ingredients}</p>}
+        {i.accompaniments && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">Acompanha:</strong> {i.accompaniments}</p>
         <div className="mt-4 flex items-center justify-between">
           <strong className="text-lg text-brand">{i.price}</strong>
           <a href={wa(`Olá! Quero pedir ${i.name}.`)} target="_blank" rel="noreferrer" className="rounded-full border border-border px-5 py-3 text-xs font-bold uppercase hover:bg-primary hover:text-primary-foreground">Adicionar</a>
@@ -154,13 +160,19 @@ function Index() {
   const [catalog, setCatalog] = useState<Record<string, Item[]>>({ ...menu, Combos: combos });
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(CATALOG_STORAGE_KEY) || "{}") as Record<string, { name: string; desc?: string; price: string }[]>;
+      const saved = JSON.parse(localStorage.getItem(CATALOG_STORAGE_KEY) || "{}") as Record<string, { name: string; desc?: string; ingredients?: string; accompaniments?: string; price: string }[]>;
+      const extraCategories = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]") as string[];
+      const hiddenCategories = JSON.parse(localStorage.getItem(HIDDEN_CATEGORIES_KEY) || "[]") as string[];
+      const hiddenProducts = JSON.parse(localStorage.getItem(HIDDEN_PRODUCTS_KEY) || "[]") as string[];
       if (Object.keys(saved).length) {
         setCatalog((current) => {
           const next = { ...current };
+          for (const category of extraCategories) if (!next[category]) next[category] = [];
           for (const [category, items] of Object.entries(saved)) {
-            next[category] = items.map((item) => ({ name: item.name, desc: item.desc || "", price: item.price }));
+            next[category] = items.map((item) => ({ name: item.name, desc: item.desc || "", ingredients: item.ingredients, accompaniments: item.accompaniments, price: item.price }));
           }
+          for (const category of hiddenCategories) delete next[category];
+          for (const [category, items] of Object.entries(next)) next[category] = items.filter((item) => !hiddenProducts.includes(`${category}::${item.name}`));
           return next;
         });
       }
