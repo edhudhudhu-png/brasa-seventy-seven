@@ -15,7 +15,22 @@ export const getCatalog = createServerFn({method:'GET'}).handler(async () => {
   for(let start=0;;start+=500){const result=await db.from('catalog_products').select('*').order('position').order('id').range(start,start+499);if(result.error)throw new Error('Não foi possível carregar os produtos.');products.push(...result.data);if(result.data.length<500)break;}
   const paths=products.flatMap(p=>p.image_path&&!p.image_path.startsWith('asset:')?[p.image_path]:[]);
   const images:Record<string,string>={};
-  if(paths.length){const result=await db.storage.from('catalog-images').createSignedUrls([...new Set(paths)],3600);if(result.error)throw new Error('Não foi possível carregar as fotos.');for(const image of result.data){if(image.path&&image.signedUrl){const parsed=new URL(image.signedUrl);images[image.path]=`${import.meta.env.VITE_SUPABASE_URL}${parsed.pathname}${parsed.search}`;}}}
+  if(paths.length){
+    const storageSecret=process.env['SUPABASE_SECRET_KEY']||process.env['SUPABASE_SERVICE_ROLE_KEY'];
+    if(!storageSecret) throw new Error('Armazenamento privado não configurado: adicione SUPABASE_SECRET_KEY nas configurações do Lovable.');
+    const storageAdmin=createClient<Database>(url,storageSecret,{
+      auth:{persistSession:false,autoRefreshToken:false},
+      global:{fetch:(input,init)=>{
+        const headers=new Headers(init?.headers);
+        if(headers.get('Authorization')===`Bearer ${storageSecret}`&&(storageSecret.startsWith('sb_'))) headers.delete('Authorization');
+        headers.set('apikey',storageSecret);
+        return fetch(input,{...init,headers});
+      }}
+    });
+    const result=await storageAdmin.storage.from('catalog-images').createSignedUrls([...new Set(paths)],3600);
+    if(result.error) throw new Error('Não foi possível carregar as fotos.');
+    for(const image of result.data){if(image.path&&image.signedUrl){images[image.path]=image.signedUrl;}}
+  }
   return {categories:categories??[],products,images};
 });
 export const getAdminAccess=createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{const {data,error}=await context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'});return !error&&data===true;});
