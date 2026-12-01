@@ -1,6 +1,7 @@
 # Central de controle
-- [ ] Salvar catálogo compartilhado na nuvem e migrar cadastros locais.
-- [ ] Extrair produtos e recortar suas fotos dos prints.
-- [ ] Trocar fotos e excluir produtos/categorias com confirmação.
-- [ ] Restringir alterações ao administrador (aguarda email e decisão sobre perfil).
-- [ ] Testar os fluxos e salvar alterações.
+
+- [x] Salvar catálogo compartilhado na nuvem e migrar cadastros locais.
+- [x] Extrair produtos dos prints e recortar as fotos dos alimentos.
+- [x] Trocar fotos e excluir produtos/categorias com confirmação.
+- [x] Restringir alterações ao administrador; conta autorizada: edhudhudhu@gmail.com.
+- [ ] Testar os fluxos no ambiente Lovable e confirmar a execução das migrações.
