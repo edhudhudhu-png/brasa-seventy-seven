@@ -1,3 +1,5 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { catalogQuery, resolvePhoto } from "@/lib/catalog";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star } from "lucide-react";
@@ -13,10 +15,15 @@ import fries from "../assets/brasa-fries.jpg";
 import logo from "../assets/padilhas-logo.webp";
 
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery),
   head: () => ({
     meta: [
       { title: "Padilhas Burguer — Hambúrgueres artesanais" },
       { name: "description", content: "Carne na brasa, ingredientes de verdade e sabor que fica na memória." },
+      { property: "og:title", content: "Padilhas Burguer — Cardápio" },
+      { property: "og:description", content: "Confira nossos hambúrgueres, acompanhamentos e combos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -144,7 +151,7 @@ function Card({ i }: { i: Item }) {
         <h3 className="font-display text-2xl font-extrabold uppercase">{i.name}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{i.desc}</p>
         {i.ingredients && <p className="mt-2 text-xs text-muted-foreground"><strong className="text-foreground">Ingredientes:</strong> {i.ingredients}</p>}
-        {i.accompaniments && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">Acompanha:</strong> {i.accompaniments}</p>
+        {i.accompaniments && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">Acompanha:</strong> {i.accompaniments}</p>}
         <div className="mt-4 flex items-center justify-between">
           <strong className="text-lg text-brand">{i.price}</strong>
           <a href={wa(`Olá! Quero pedir ${i.name}.`)} target="_blank" rel="noreferrer" className="rounded-full border border-border px-5 py-3 text-xs font-bold uppercase hover:bg-primary hover:text-primary-foreground">Adicionar</a>
@@ -157,33 +164,9 @@ function Card({ i }: { i: Item }) {
 function Index() {
   const [tab, setTab] = useState("Burgers");
   const [open, setOpen] = useState(false);
-  const [catalog, setCatalog] = useState<Record<string, Item[]>>({ ...menu, Combos: combos });
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(CATALOG_STORAGE_KEY) || "{}") as Record<string, { name: string; desc?: string; ingredients?: string; accompaniments?: string; price: string }[]>;
-      const extraCategories = JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]") as string[];
-      const hiddenCategories = JSON.parse(localStorage.getItem(HIDDEN_CATEGORIES_KEY) || "[]") as string[];
-      const hiddenProducts = JSON.parse(localStorage.getItem(HIDDEN_PRODUCTS_KEY) || "[]") as string[];
-      if (Object.keys(saved).length || extraCategories.length || hiddenCategories.length || hiddenProducts.length) {
-        setCatalog((current) => {
-          const next = { ...current };
-          for (const category of extraCategories) if (!next[category]) next[category] = [];
-          for (const [category, items] of Object.entries(saved)) {
-            next[category] = [...(next[category] || [])];
-            for (const item of items) {
-              const existingIndex = next[category].findIndex((current) => current.name.toLowerCase() === item.name.toLowerCase());
-              const updated: Item = { name: item.name, desc: item.desc || "", ingredients: item.ingredients, accompaniments: item.accompaniments, price: item.price, img: item.img };
-              if (existingIndex >= 0) next[category][existingIndex] = { ...next[category][existingIndex], ...updated, img: item.img || next[category][existingIndex].img };
-              else next[category].push(updated);
-            }
-          }
-          for (const category of hiddenCategories) delete next[category];
-          for (const [category, items] of Object.entries(next)) next[category] = items.filter((item) => !hiddenProducts.includes(`${category}::${item.name}`));
-          return next;
-        });
-      }
-    } catch (error) { console.error("Não foi possível carregar o cardápio salvo.", error); }
-  }, []);
+  const { data } = useSuspenseQuery(catalogQuery);
+  const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${Number(p.price).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
+  const visibleTab = catalog[tab] ? tab : Object.keys(catalog).find(k=>k!=="Combos") ?? "";
   useEffect(() => {
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
@@ -251,11 +234,11 @@ function Index() {
           <div><Eyebrow>Destaques do nosso</Eyebrow><h2 className={`${display} text-6xl sm:text-7xl`}>Cardápio</h2></div>
           <div className="-mx-6 flex w-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 text-xs font-bold uppercase sm:mx-0 sm:w-auto sm:gap-6 sm:border-b sm:border-border sm:px-0">
             {Object.keys(catalog).filter((k) => k !== "Combos").map((k) => (
-              <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2.5 sm:rounded-none sm:px-0 sm:pb-3 ${tab === k ? "bg-primary text-primary-foreground sm:border-b-2 sm:border-primary sm:bg-transparent sm:text-brand" : "border border-border text-muted-foreground sm:border-0"}`}>{k}</button>
+              <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2.5 sm:rounded-none sm:px-0 sm:pb-3 ${visibleTab === k ? "bg-primary text-primary-foreground sm:border-b-2 sm:border-primary sm:bg-transparent sm:text-brand" : "border border-border text-muted-foreground sm:border-0"}`}>{k}</button>
             ))}
           </div>
         </div>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(catalog[tab] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(catalog[visibleTab] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
       </section>
 
       <section data-reveal className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2">
@@ -283,7 +266,7 @@ function Index() {
       <section data-reveal className="mx-auto max-w-6xl px-6 py-16">
         <Eyebrow>Combos especiais</Eyebrow>
         <h2 className={`${display} text-6xl`}>Escolha o seu favorito</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">{(catalog.Combos ?? combos).map((i) => <Card key={i.name} i={i} />)}</div>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">{(catalog["Combos"] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
       </section>
 
       <section id="contato" data-reveal className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">

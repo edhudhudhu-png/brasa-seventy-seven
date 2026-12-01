@@ -1,0 +1,5 @@
+import { z } from 'zod';
+export const cropSchema = z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1), width: z.number().positive().max(1), height: z.number().positive().max(1) }).refine(b => b.x+b.width<=1.001 && b.y+b.height<=1.001, 'Recorte inválido');
+export const productSchema = z.object({ category_id: z.string().uuid(), name: z.string().trim().min(1).max(150), description: z.string().max(2000).default(''), ingredients: z.string().max(2000).default(''), accompaniments: z.string().max(2000).default(''), price: z.number().finite().min(0).max(99999999), image_path: z.string().max(1000).nullable().default(null) });
+export const analysisSchema = z.object({ products: z.array(z.object({ name: z.string().min(1).max(150), description: z.string().max(2000), ingredients: z.string().max(2000), accompaniments: z.string().max(2000), price: z.number().nonnegative(), photo: cropSchema.nullable() })).max(50) });
+export function parseCatalogPrice(value: string) { const amount=Number(value.replace(/R\$/g,'').trim().replace(',','.')); if (!Number.isFinite(amount)||amount<0||!value.trim()) throw new Error('Informe um preço válido.'); return amount; }

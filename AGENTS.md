@@ -30,3 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Brasa 77 landing page lives in src/routes/index.tsx with menu data inline; orders go through WhatsApp links (no cart backend) to mirror the original site.
+
+- The shared catalog uses category/product tables and server functions; the homepage reads only Cloud data so deletions never resurrect inline seed items.
+- Catalog writes and image analysis require a server-validated admin role; public readers can only read menu data and obtain expiring image links.
+- Extract product photo rectangles from menu screenshots before uploading; never store an entire screenshot as a product image.
+- Legacy browser data imports only after an administrator confirms, and remains untouched until the import succeeds.

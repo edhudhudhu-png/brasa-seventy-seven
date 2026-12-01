@@ -1,231 +1,69 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, FileImage, LoaderCircle, Plus, Save, Trash2, Upload, X, List, Tags } from "lucide-react";
-import { menu, combos } from "./index";
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Camera, Cloud, FileImage, LoaderCircle, LogOut, Plus, Save, Trash2, Upload } from 'lucide-react';
+import { LovableMark } from '@lovable.dev/cloud-auth-js/react';
+import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { lovable } from '@/integrations/lovable';
+import { catalogQuery, resolvePhoto } from '@/lib/catalog';
+import { addCategory, analyzePrint, changeProductPhoto, deleteCatalogEntry, getAdminAccess, saveProducts } from '@/lib/catalog.functions';
+import { prepareImage, uploadPhoto } from '@/lib/catalog-images';
+import { parseCatalogPrice, productSchema } from '@/lib/catalog-schema';
+import { z } from 'zod';
 
-export const Route = createFileRoute("/central")({
-  head: () => ({ meta: [{ title: "Central de controle — Padilhas Burguer" }] }),
-  component: CatalogControl,
+export const Route=createFileRoute('/central')({
+ loader:({context})=>context.queryClient.ensureQueryData(catalogQuery),
+ head:()=>({meta:[{title:'Central de controle — Padilhas Burguer'},{name:'description',content:'Gerencie categorias, produtos e fotos do cardápio Padilhas Burguer.'},{property:'og:title',content:'Central de controle — Padilhas Burguer'},{property:'og:description',content:'Gestão do cardápio Padilhas Burguer.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'}]}),component:CatalogControl,
 });
-
-type DraftItem = { id: string; name: string; description: string; ingredients: string; accompaniments: string; price: string; category: string; img?: string };
-type StoredItem = { name: string; desc: string; ingredients?: string; accompaniments?: string; price: string; img?: string; category?: string };
-type CatalogMap = Record<string, StoredItem[]>;
-declare global { interface Window { Tesseract?: { recognize: (image: File, language: string, options?: object) => Promise<{ data: { text: string } }> } } }
-
-const STORAGE_KEY = "padilhas-catalog-v1";
-const CATEGORIES_KEY = "padilhas-categories-v1";
-const HIDDEN_CATEGORIES_KEY = "padilhas-hidden-categories-v1";
-const HIDDEN_PRODUCTS_KEY = "padilhas-hidden-products-v1";
-const DEFAULT_CATEGORIES = [...Object.keys(menu), "Combos", "Sobremesas"];
-
-function parsePrice(line: string) {
-  const match = line.match(/(?:R\$\s*)?\d{1,3}(?:[.,]\d{2})/);
-  return match?.[0]?.replace(/R\$\s*/, "").replace(",", ".") ?? "";
-}
-function parseItems(text: string, category: string): DraftItem[] {
-  const lines = text.split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const found: DraftItem[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const price = parsePrice(lines[i]);
-    if (!price) continue;
-    const inlineName = lines[i].replace(/(?:R\$\s*)?\d{1,3}(?:[.,]\d{2})/g, "").replace(/[•|–—-]/g, " ").trim();
-    const previous = lines[i - 1] ?? "";
-    const name = (inlineName.length >= 3 ? inlineName : previous).replace(/\s{2,}/g, " ").trim();
-    if (!name || name.length < 3 || /^\d+$/.test(name)) continue;
-    const details = lines.slice(Math.max(0, i - 4), i).filter((line) => line !== name && !parsePrice(line));
-    const ingredientLines = details.filter((line) => /ingrediente|blend|queijo|bacon| cheddar|alface|tomate|molho|cebola|p[aã]o|carne|frango|calabresa|presunto/i.test(line));
-    const accompanimentLines = details.filter((line) => /acompanha|acompanhamento|batata|fritas|anel de cebola|porção|porcao|molho extra|bebida/i.test(line));
-    const ingredients = ingredientLines.join(", ");
-    const accompaniments = accompanimentLines.join(", ");
-    const description = details.filter((line) => !ingredientLines.includes(line) && !accompanimentLines.includes(line)).join(" ");
-    if (found.some((item) => item.name.toLowerCase() === name.toLowerCase() && item.price === price)) continue;
-    found.push({ id: crypto.randomUUID(), name, description, ingredients, accompaniments, price, category });
-  }
-  return found;
-}
-
-async function compressProductImage(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("Selecione um arquivo de imagem válido.");
-  const source = await createImageBitmap(file);
-  const scale = Math.min(1, 1200 / Math.max(source.width, source.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(source.width * scale);
-  canvas.height = Math.round(source.height * scale);
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Não foi possível processar a foto.");
-  context.drawImage(source, 0, 0, canvas.width, canvas.height);
-  source.close();
-  return canvas.toDataURL("image/jpeg", 0.82);
-}
-
-async function loadOcr() {
-  if (window.Tesseract) return window.Tesseract;
-  await new Promise<void>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>('script[data-tesseract="true"]');
-    if (existing) { existing.addEventListener("load", () => resolve(), { once: true }); existing.addEventListener("error", () => reject(new Error("Não foi possível carregar o leitor de imagens.")), { once: true }); return; }
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-    script.async = true;
-    script.dataset.tesseract = "true";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Não foi possível carregar o leitor de imagens."));
-    document.head.appendChild(script);
-  });
-  if (!window.Tesseract) throw new Error("Leitor de imagens indisponível.");
-  return window.Tesseract;
-}
-
-function CatalogControl() {
-  const [category, setCategory] = useState("Burgers");
-  const [categories, setCategories] = useState<string[]>(() => { try { return [...new Set([...DEFAULT_CATEGORIES, ...JSON.parse(localStorage.getItem(CATEGORIES_KEY) || "[]")])]; } catch { return DEFAULT_CATEGORIES; } });
-  const [savedCatalog, setSavedCatalog] = useState<CatalogMap>(() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } });
-  const [hiddenCategories, setHiddenCategories] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(HIDDEN_CATEGORIES_KEY) || "[]"); } catch { return []; } });
-  const [hiddenProducts, setHiddenProducts] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(HIDDEN_PRODUCTS_KEY) || "[]"); } catch { return []; } });
-  const [newCategory, setNewCategory] = useState("");
-  const [drafts, setDrafts] = useState<DraftItem[]>([]);
-  const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState("");
-  const [message, setMessage] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const total = useMemo(() => drafts.length, [drafts]);
-  const existingProducts = useMemo(() => {
-    const base: CatalogMap = { ...menu, Combos: combos };
-    for (const [key, items] of Object.entries(savedCatalog)) base[key] = [...(base[key] || []), ...items.filter((item) => !(base[key] || []).some((old) => old.name.toLowerCase() === item.name.toLowerCase()))];
-    return Object.entries(base).filter(([cat]) => !hiddenCategories.includes(cat)).flatMap(([cat, items]) => items.filter((item) => !hiddenProducts.includes(`${cat}::${item.name}`)).map((item) => ({ ...item, category: cat })));
-  }, [savedCatalog, hiddenCategories, hiddenProducts]);
-  const removeProduct = (cat: string, name: string) => {
-    const key = `${cat}::${name}`; const nextHidden = [...new Set([...hiddenProducts, key])];
-    setHiddenProducts(nextHidden); localStorage.setItem(HIDDEN_PRODUCTS_KEY, JSON.stringify(nextHidden));
-    const nextSaved = { ...savedCatalog, [cat]: (savedCatalog[cat] || []).filter((item) => item.name !== name) };
-    setSavedCatalog(nextSaved); localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSaved));
-  };
-  const removeCategory = (cat: string) => {
-    if (!window.confirm(`Excluir a categoria “${cat}” e ocultar todos os produtos dela?`)) return;
-    const nextHidden = [...new Set([...hiddenCategories, cat])]; setHiddenCategories(nextHidden); localStorage.setItem(HIDDEN_CATEGORIES_KEY, JSON.stringify(nextHidden));
-    const nextSaved = { ...savedCatalog }; delete nextSaved[cat]; setSavedCatalog(nextSaved); localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSaved));
-    const nextCategories = categories.filter((item) => item !== cat); setCategories(nextCategories); localStorage.setItem(CATEGORIES_KEY, JSON.stringify(nextCategories.filter((item) => !DEFAULT_CATEGORIES.includes(item))));
-    if (category === cat) setCategory(nextCategories.find((item) => !nextHidden.includes(item)) || "Burgers");
-  };
-
-  const updateDraft = (id: string, patch: Partial<DraftItem>) => setDrafts((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item));
-  const addCategory = () => {
-    const name = newCategory.trim();
-    if (!name) return;
-    if (!categories.some((item) => item.toLowerCase() === name.toLowerCase())) {
-      const next = [...categories, name]; setCategories(next);
-      localStorage.setItem(CATEGORIES_KEY, JSON.stringify(next.filter((item) => !DEFAULT_CATEGORIES.includes(item))));
-    }
-    setHiddenCategories((items) => { const next = items.filter((item) => item !== name); localStorage.setItem(HIDDEN_CATEGORIES_KEY, JSON.stringify(next)); return next; });
-    setCategory(name);
-    setNewCategory("");
-  };
-  const chooseFiles = (selected: FileList | null) => {
-    if (!selected) return;
-    setFiles((items) => [...items, ...Array.from(selected).filter((file) => file.type.startsWith("image/"))]);
-    setMessage("");
-  };
-  const readPrints = async () => {
-    if (!files.length) return;
-    setBusy(true); setMessage("");
-    try {
-      const ocr = await loadOcr();
-      const extracted: DraftItem[] = [];
-      for (let index = 0; index < files.length; index++) {
-        setProgress(`Lendo print ${index + 1} de ${files.length}…`);
-        const result = await ocr.recognize(files[index], "por+eng");
-        extracted.push(...parseItems(result.data.text, category));
-      }
-      setDrafts((items) => [...items, ...extracted]);
-      setFiles([]);
-      if (inputRef.current) inputRef.current.value = "";
-      setProgress("");
-      setMessage(extracted.length ? `${extracted.length} produto(s) identificado(s). Confira nomes e preços antes de salvar.` : "Não encontrei produtos com preços legíveis. Você pode adicionar manualmente abaixo.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Falha ao ler os prints.");
-      setProgress("");
-    } finally { setBusy(false); }
-  };
-  const addManual = () => setDrafts((items) => [...items, { id: crypto.randomUUID(), name: "", description: "", ingredients: "", accompaniments: "", price: "", category }]);
-  const setExistingPhoto = async (cat: string, name: string, file?: File) => {
-    if (!file) return;
-    try {
-      const img = await compressProductImage(file);
-      const next = { ...savedCatalog, [cat]: [...(savedCatalog[cat] || [])] };
-      const index = next[cat].findIndex((item) => item.name === name);
-      const current = existingProducts.find((item) => item.category === cat && item.name === name);
-      const updated = { name, desc: current?.desc || "", price: current?.price || "", ...next[cat][index], img };
-      if (index >= 0) next[cat][index] = updated; else next[cat].push(updated);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      setSavedCatalog(next);
-      setMessage("Foto atualizada com sucesso neste navegador.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível salvar a foto."); }
-  };
-  const save = () => {
-    const valid = drafts.filter((item) => item.name.trim() && item.price.trim());
-    if (!valid.length) { setMessage("Preencha pelo menos o nome e o preço de um produto."); return; }
-    let existing: Record<string, StoredItem[]> = {};
-    try { existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { existing = {}; }
-    for (const item of valid) {
-      const list = existing[item.category] ?? [];
-      const product: StoredItem = { name: item.name.trim(), desc: item.description.trim(), ingredients: item.ingredients.trim(), accompaniments: item.accompaniments.trim(), price: item.price.startsWith("R$") ? item.price : `R$ ${item.price}`, img: item.img };
-      const duplicate = list.findIndex((saved) => saved.name.toLowerCase() === product.name.toLowerCase());
-      if (duplicate >= 0) list[duplicate] = { ...list[duplicate], ...product, img: product.img ?? list[duplicate].img };
-      else list.push(product);
-      existing[item.category] = list;
-    }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
-    setSavedCatalog(existing);
-    setDrafts([]);
-    setMessage(`${valid.length} produto(s) salvo(s) neste navegador. A prévia do cardápio será atualizada ao abrir a página inicial.`);
-  };
-
-  return (
-    <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6">
-      <div className="mx-auto max-w-5xl">
-        <Link to="/" className="inline-flex items-center gap-2 text-sm font-bold text-muted-foreground transition hover:text-brand"><ArrowLeft className="h-4 w-4" /> Voltar ao site</Link>
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
-          <div><p className="text-sm font-extrabold uppercase tracking-widest text-brand">Padilhas Burguer</p><h1 className="mt-2 font-display text-5xl font-black uppercase italic sm:text-6xl">Central de controle</h1><p className="mt-3 max-w-xl text-muted-foreground">Cadastre vários produtos de uma vez usando prints do catálogo ou adicione manualmente.</p></div>
-          <div className="rounded-xl border border-border bg-card px-5 py-3"><p className="text-xs uppercase text-muted-foreground">Produtos para revisar</p><p className="text-3xl font-black tabular-nums">{total}</p></div>
-        </div>
-
-        <section className="mt-8 rounded-2xl border border-border bg-card p-5 sm:p-7">
-          <h2 className="text-xl font-extrabold">1. Escolha a categoria</h2>
-          <div className="mt-4 flex flex-wrap gap-2">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`rounded-full border px-4 py-2 text-sm font-bold transition ${category === item ? "border-primary bg-primary text-primary-foreground" : "border-border hover:border-primary"}`}>{item}</button>)}</div>
-          <div className="mt-4 flex max-w-md gap-2"><input value={newCategory} onChange={(event) => setNewCategory(event.target.value)} onKeyDown={(event) => event.key === "Enter" && addCategory()} placeholder="Criar nova categoria" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:border-primary" /><button onClick={addCategory} className="inline-flex items-center gap-2 rounded-lg bg-secondary px-4 py-3 text-sm font-bold"><Plus className="h-4 w-4" /> Criar</button></div>
-        </section>
-
-        <section className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
-          <h2 className="text-xl font-extrabold">2. Envie os prints</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Envie um print individualmente ou selecione vários de uma vez. Você também pode adicionar novos lotes antes de fazer a leitura. Os prints são usados somente para extrair nomes, descrições e preços: eles nunca são salvos como fotos dos produtos.</p>
-          <button onClick={() => inputRef.current?.click()} className="mt-5 flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-background p-6 text-center transition hover:border-primary"><Upload className="h-8 w-8 text-brand" /><span className="font-bold">Selecionar print individual ou lote</span><span className="text-xs text-muted-foreground">PNG, JPG ou WEBP · selecione um ou vários arquivos</span></button>
-          <input ref={inputRef} type="file" accept="image/*" multiple className="hidden" onChange={(event) => chooseFiles(event.target.files)} />
-          {files.length > 0 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-sm font-semibold">{files.length} imagem(ns) selecionada(s)</span><button onClick={() => setFiles([])} className="text-sm text-muted-foreground underline">Limpar seleção</button></div>}
-          {files.length > 0 && <div className="mt-4 flex flex-wrap gap-3">{files.map((file, index) => <div key={file.name + index} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs"><FileImage className="h-4 w-4 text-brand" /><span className="max-w-48 truncate">{file.name}</span></div>)}</div>}
-          <button disabled={!files.length || busy} onClick={readPrints} className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold uppercase text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <FileImage className="h-4 w-4" />}{busy ? progress : "Ler prints e identificar produtos"}</button>
-          {message && <p className="mt-4 rounded-lg bg-secondary px-4 py-3 text-sm">{message}</p>}
-        </section>
-
-        <section className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-xl font-extrabold">3. Revise os produtos</h2><p className="mt-1 text-sm text-muted-foreground">Confira a leitura automática. Você pode corrigir qualquer informação.</p></div><button onClick={addManual} className="inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-bold"><Plus className="h-4 w-4" /> Adicionar manualmente</button></div>
-          {drafts.length === 0 ? <div className="mt-5 rounded-xl border border-dashed border-border py-10 text-center text-sm text-muted-foreground">Seus produtos identificados aparecerão aqui.</div> : <div className="mt-5 space-y-4">{drafts.map((item, index) => <article key={item.id} className="rounded-xl border border-border bg-background p-4"><div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold uppercase text-brand">Produto {index + 1}</span><button onClick={() => setDrafts((items) => items.filter((entry) => entry.id !== item.id))} aria-label="Remover produto" className="rounded-full p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" /></button></div><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-bold uppercase text-muted-foreground">Nome<input value={item.name} onChange={(event) => updateDraft(item.id, { name: event.target.value })} placeholder="Nome do produto" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Preço<input value={item.price} onChange={(event) => updateDraft(item.id, { price: event.target.value })} placeholder="Ex.: 29,90" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Ingredientes<input value={item.ingredients} onChange={(event) => updateDraft(item.id, { ingredients: event.target.value })} placeholder="Ex.: blend 160g, cheddar, bacon" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Acompanhamentos<input value={item.accompaniments} onChange={(event) => updateDraft(item.id, { accompaniments: event.target.value })} placeholder="Ex.: batata frita e molho da casa" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label><label className="text-xs font-bold uppercase text-muted-foreground">Categoria<select value={item.category} onChange={(event) => updateDraft(item.id, { category: event.target.value })} className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground">{categories.map((cat) => <option key={cat}>{cat}</option>)}</select></label><label className="text-xs font-bold uppercase text-muted-foreground">Descrição (opcional)<input value={item.description} onChange={(event) => updateDraft(item.id, { description: event.target.value })} placeholder="Ingredientes e detalhes" className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-3 text-sm font-normal normal-case text-foreground outline-none focus:border-primary" /></label></div></article>)}</div>}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-muted-foreground">Adicione uma foto agora ou deixe para trocar quando quiser na seção de gerenciamento.</span><button onClick={save} disabled={!drafts.length} className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-bold uppercase text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" /> Salvar produtos</button></div>
-        </section>
-
-        <section className="mt-5 rounded-2xl border border-border bg-card p-5 sm:p-7">
-          <div className="flex items-center gap-2"><List className="h-5 w-5 text-brand" /><h2 className="text-xl font-extrabold">4. Gerenciar cardápio existente</h2></div>
-          <p className="mt-1 text-sm text-muted-foreground">Exclua produtos que já aparecem no site ou remova categorias inteiras. A exclusão fica registrada neste navegador.</p>
-          <div className="mt-5 space-y-5">
-            {categories.filter((cat) => !hiddenCategories.includes(cat)).map((cat) => <div key={cat} className="rounded-xl border border-border p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Tags className="h-4 w-4 text-brand" /><h3 className="font-extrabold">{cat}</h3><span className="text-xs text-muted-foreground">{existingProducts.filter((p) => p.category === cat).length} produto(s)</span></div><button onClick={() => removeCategory(cat)} className="inline-flex items-center gap-1 rounded-full border border-destructive/30 px-3 py-2 text-xs font-bold text-destructive"><Trash2 className="h-3.5 w-3.5" /> Excluir categoria</button></div>
-              <div className="mt-3 divide-y divide-border">{existingProducts.filter((p) => p.category === cat).map((product) => <div key={product.name} className="flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex items-center gap-3">{product.img && <img src={product.img} alt="" className="h-14 w-14 rounded-lg object-cover" />}<div><p className="font-semibold">{product.name}</p><p className="text-xs text-muted-foreground">{product.price}</p><label className="mt-1 inline-block cursor-pointer text-xs font-bold text-brand underline">Alterar foto<input type="file" accept="image/*" className="hidden" onChange={(event) => setExistingPhoto(cat, product.name, event.target.files?.[0])} /></label></div></div><button onClick={() => removeProduct(cat, product.name)} className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive/10"><Trash2 className="h-3.5 w-3.5" /> Excluir</button></div>)}</div>
-            </div>)}
-          </div>
-        </section>
-
-        <div className="mt-5 flex gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-muted-foreground"><X className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" /><p><strong className="text-foreground">Importante:</strong> esta versão guarda os cadastros somente neste navegador (armazenamento local). Para que os produtos apareçam para todos os visitantes e em outros dispositivos, é necessário conectar um banco de dados compartilhado. A central está sem senha, como você pediu.</p></div>
-      </div>
-    </main>
-  );
+type Draft={id:string;name:string;description:string;ingredients:string;accompaniments:string;price:string;category_id:string;photo:string|null};
+const field='mt-1 w-full min-w-0 rounded-md border border-border bg-background px-3 py-3 text-sm text-foreground outline-none focus:border-primary';
+const legacySchema=z.record(z.string(),z.array(z.object({name:z.string(),desc:z.string().optional(),price:z.string(),ingredients:z.string().optional(),accompaniments:z.string().optional(),img:z.string().optional()})));
+const localKeys=['padilhas-catalog-v1','padilhas-categories-v1','padilhas-hidden-categories-v1','padilhas-hidden-products-v1'];
+function CatalogControl(){
+ const {data}=useSuspenseQuery(catalogQuery);const client=useQueryClient();
+ const user=useQuery({queryKey:['current-user'],queryFn:async()=>{const r=await supabase.auth.getUser();return r.data.user;},retry:false});
+ const checkAdmin=useServerFn(getAdminAccess);
+ const access=useQuery({queryKey:['admin-access',user.data?.id],queryFn:()=>checkAdmin(),enabled:!!user.data,retry:false});
+ const createCategory=useServerFn(addCategory),saveRows=useServerFn(saveProducts),remove=useServerFn(deleteCatalogEntry),changePhoto=useServerFn(changeProductPhoto),analyze=useServerFn(analyzePrint);
+ const [category,setCategory]=useState('');const [newCategory,setNewCategory]=useState('');const [drafts,setDrafts]=useState<Draft[]>([]);const [files,setFiles]=useState<File[]>([]);const [busy,setBusy]=useState(false);const [progress,setProgress]=useState('');const [message,setMessage]=useState('');const [legacy,setLegacy]=useState(false);const input=useRef<HTMLInputElement>(null);
+ const chosen=data.categories.some(c=>c.id===category)?category:data.categories[0]?.id??'';
+ useEffect(()=>{setLegacy(localKeys.some(key=>{const value=localStorage.getItem(key);return !!value&&value!=='{}'&&value!=='[]';}));},[]);
+ const refresh=()=>client.invalidateQueries({queryKey:['catalog']});
+ const run=async(action:()=>Promise<void>)=>{setBusy(true);setMessage('');try{await action();}catch(error){setMessage(error instanceof Error?error.message:'Não foi possível concluir.');}finally{setBusy(false);setProgress('');}};
+ const update=(id:string,patch:Partial<Draft>)=>setDrafts(items=>items.map(item=>item.id===id?{...item,...patch}:item));
+ const login=async(provider:'google'|'lovable')=>run(async()=>{const result=await lovable.auth.signInWithOAuth(provider,{redirect_uri:`${window.location.origin}/central`});if(result.error)throw result.error;if(!result.redirected){await client.invalidateQueries({queryKey:['current-user']});}});
+ const logout=async()=>{await client.cancelQueries();client.clear();await supabase.auth.signOut();await client.invalidateQueries({queryKey:['current-user']});};
+ const read=()=>run(async()=>{if(!chosen)throw new Error('Crie uma categoria primeiro.');const extracted:Draft[]=[];for(let i=0;i<files.length;i++){const file=files[i];if(!file)continue;setProgress(`Analisando print ${i+1} de ${files.length}…`);const image=await prepareImage(file);const result=await analyze({data:{image}});const normalized=new File([await(await fetch(image)).blob()],'print.jpg',{type:'image/jpeg'});for(const product of result.products){extracted.push({id:crypto.randomUUID(),name:product.name,description:product.description,ingredients:product.ingredients,accompaniments:product.accompaniments,price:product.price.toFixed(2).replace('.',','),category_id:chosen,photo:product.photo?await prepareImage(normalized,product.photo):null});}}setDrafts(items=>[...items,...extracted]);setFiles([]);if(input.current)input.current.value='';setMessage(extracted.length?`${extracted.length} produto(s) identificado(s).`:'Nenhum produto legível identificado.');});
+ const save=()=>run(async()=>{const values=drafts.map(d=>productSchema.parse({category_id:d.category_id,name:d.name,description:d.description,ingredients:d.ingredients,accompaniments:d.accompaniments,price:parseCatalogPrice(d.price),image_path:null}));const paths:string[]=[];try{for(let i=0;i<drafts.length;i++){const d=drafts[i],v=values[i];if(d?.photo&&v){setProgress(`Enviando foto ${i+1}…`);v.image_path=await uploadPhoto(d.photo);paths.push(v.image_path);}else if(d&&v){v.image_path=data.products.find(p=>p.category_id===d.category_id&&p.name===d.name.trim())?.image_path??null;}}await saveRows({data:values});}catch(error){if(paths.length)await supabase.storage.from('catalog-images').remove(paths);throw error;}setDrafts([]);await refresh();setMessage('Produtos e fotos salvos na nuvem.');});
+ const deleteEntry=(id:string,kind:'product'|'category',name:string)=>{if(!window.confirm(kind==='category'?`Excluir a categoria “${name}” e todos os produtos dela? Esta ação não pode ser desfeita.`:`Excluir “${name}” do cardápio?`))return;void run(async()=>{await remove({data:{id,kind}});await refresh();setMessage('Exclusão salva na nuvem.');});};
+ const replacePhoto=(id:string,file:File|undefined)=>{if(!file)return;void run(async()=>{const path=await uploadPhoto(await prepareImage(file));try{await changePhoto({data:{id,path}});}catch(error){await supabase.storage.from('catalog-images').remove([path]);throw error;}await refresh();setMessage('Foto atualizada na nuvem.');});};
+ const migrate=()=>{if(!window.confirm('Importar os cadastros e as exclusões deste navegador para o cardápio compartilhado?'))return;void run(async()=>{
+ const saved=legacySchema.parse(JSON.parse(localStorage.getItem(localKeys[0]??'')??'{}'));
+ const extra=z.array(z.string()).parse(JSON.parse(localStorage.getItem(localKeys[1]??'')??'[]'));
+ const hiddenCats=z.array(z.string()).parse(JSON.parse(localStorage.getItem(localKeys[2]??'')??'[]'));
+ const hiddenProducts=z.array(z.string()).parse(JSON.parse(localStorage.getItem(localKeys[3]??'')??'[]'));
+ const ids=new Map(data.categories.map(c=>[c.name,c.id]));
+ for(const name of [...new Set([...extra,...Object.keys(saved)])])if(!ids.has(name)&&!hiddenCats.includes(name)){const c=await createCategory({data:{name}});ids.set(name,c.id);}
+ for(const [cat,items] of Object.entries(saved)){if(hiddenCats.includes(cat))continue;const id=ids.get(cat);if(!id)continue;for(const item of items){if(hiddenProducts.includes(`${cat}::${item.name}`))continue;const old=data.products.find(p=>p.category_id===id&&p.name===item.name);const photo=item.img?.startsWith('data:image/')?await uploadPhoto(item.img):old?.image_path??null;await saveRows({data:[productSchema.parse({category_id:id,name:item.name,description:item.desc??'',ingredients:item.ingredients??'',accompaniments:item.accompaniments??'',price:parseCatalogPrice(item.price),image_path:photo})]});}}
+ for(const c of data.categories){if(hiddenCats.includes(c.name)){await remove({data:{id:c.id,kind:'category'}});continue;}for(const p of data.products.filter(p=>p.category_id===c.id))if(hiddenProducts.includes(`${c.name}::${p.name}`))await remove({data:{id:p.id,kind:'product'}});}
+ localKeys.forEach(key=>localStorage.removeItem(key));setLegacy(false);await refresh();setMessage('Cadastros locais importados para a nuvem.');
+ });};
+ return <main className="min-h-screen bg-background px-4 py-8 text-foreground sm:px-6"><div className="mx-auto max-w-5xl">
+ <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="size-4"/>Voltar ao site</Link>
+ <header className="mt-7 flex flex-wrap items-start justify-between gap-4"><div><p className="font-bold uppercase text-brand">Padilhas Burguer</p><h1 className="mt-2 font-display text-4xl font-black uppercase sm:text-6xl">Central de controle</h1><p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Cloud className="size-4 text-brand"/>Cardápio compartilhado · {data.products.length} produtos</p></div>{user.data&&<Button variant="outline" onClick={logout}><LogOut/>Sair</Button>}</header>
+ {message&&<p role="status" className="mt-6 border-l-2 border-primary bg-secondary p-4 text-sm">{message}</p>}
+ {busy&&<p role="status" className="mt-4 flex items-center gap-2 text-sm"><LoaderCircle className="size-4 animate-spin"/>{progress||'Salvando…'}</p>}
+ {!user.data?<section className="mt-10 max-w-md border-t border-border py-8"><h2 className="text-xl font-bold">Acesso à central</h2><div className="mt-5 grid gap-3"><Button variant="outline" onClick={()=>login('google')} disabled={busy}><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>Continuar com Google</Button><Button variant="outline" disabled={busy} onClick={()=>login('lovable')}><LovableMark/>Continuar com Lovable</Button></div></section>:access.isPending?<p className="mt-8">Verificando acesso…</p>:!access.data?<p className="mt-8 border-t border-border py-6">Sua conta ainda não tem permissão para alterar o cardápio.</p>:<>
+ {legacy&&<section className="mt-8 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><p className="text-sm">Há cadastros locais neste navegador.</p><Button variant="outline" disabled={busy} onClick={migrate}><Cloud/>Importar cadastros locais</Button></section>}
+ <section className="mt-8 border-t border-border py-7"><h2 className="text-xl font-bold">Categoria</h2><div className="mt-4 flex flex-wrap gap-2">{data.categories.map(c=><Button key={c.id} disabled={busy} variant={chosen===c.id?'default':'outline'} onClick={()=>setCategory(c.id)}>{c.name}</Button>)}</div><form className="mt-4 flex max-w-md gap-2" onSubmit={e=>{e.preventDefault();void run(async()=>{const c=await createCategory({data:{name:newCategory}});setCategory(c.id);setNewCategory('');await refresh();});}}><input aria-label="Nova categoria" maxLength={80} value={newCategory} onChange={e=>setNewCategory(e.target.value)} placeholder="Nova categoria" className={`${field} mt-0`}/><Button disabled={busy||!newCategory.trim()} className="h-auto"><Plus/>Criar</Button></form></section>
+ <section className="border-t border-border py-7"><h2 className="text-xl font-bold">Analisar prints</h2><Button variant="outline" className="mt-5 h-28 w-full flex-col border-dashed" disabled={busy} onClick={()=>input.current?.click()}><Upload/>Selecionar prints</Button><input ref={input} aria-label="Prints do cardápio" type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={e=>setFiles(items=>[...items,...Array.from(e.target.files??[])])}/>{files.length>0&&<div className="mt-4"><p className="text-sm text-muted-foreground">{files.map(f=>f.name).join(', ')}</p><div className="mt-3 flex flex-wrap gap-2"><Button disabled={busy||!chosen} onClick={read}><FileImage/>Analisar produtos e fotos</Button><Button variant="ghost" disabled={busy} onClick={()=>{setFiles([]);if(input.current)input.current.value='';}}>Limpar seleção</Button></div></div>}</section>
+ <section className="border-t border-border py-7"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">Revisar produtos · {drafts.length}</h2><Button variant="outline" disabled={busy||!chosen} onClick={()=>setDrafts(items=>[...items,{id:crypto.randomUUID(),name:'',description:'',ingredients:'',accompaniments:'',price:'',category_id:chosen,photo:null}])}><Plus/>Adicionar manualmente</Button></div>
+ {!drafts.length&&<p className="py-8 text-sm text-muted-foreground">Nenhum produto para revisar.</p>}
+ <div className="mt-5 space-y-5">{drafts.map((d,i)=><article key={d.id} className="rounded-md border border-border bg-card p-4"><div className="flex items-center justify-between"><h3 className="font-bold">Produto {i+1}</h3><Button variant="ghost" size="icon" disabled={busy} aria-label={`Remover rascunho ${i+1}`} onClick={()=>setDrafts(items=>items.filter(p=>p.id!==d.id))}><Trash2/></Button></div><div className="mt-3 grid gap-4 sm:grid-cols-[160px_1fr]"><div>{d.photo?<img src={d.photo} alt={`Foto de ${d.name||'produto'}`} className="aspect-square w-full rounded-md object-cover"/>:<div className="flex aspect-square items-center justify-center bg-secondary text-muted-foreground"><Camera className="size-8"/></div>}<Button asChild variant="outline" className="mt-2 w-full" disabled={busy}><label><Camera/>Escolher foto<input aria-label={`Foto do produto ${i+1}`} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void run(async()=>update(d.id,{photo:await prepareImage(f)}));}}/></label></Button>{d.photo&&<Button variant="ghost" className="mt-1 w-full" disabled={busy} onClick={()=>update(d.id,{photo:null})}>Remover foto</Button>}</div><div className="grid gap-3 sm:grid-cols-2">{(['name','price','ingredients','accompaniments','description'] as const).map(key=><label key={key} className="min-w-0 text-xs font-bold text-muted-foreground">{{name:'Nome',price:'Preço (R$)',ingredients:'Ingredientes',accompaniments:'Acompanhamentos',description:'Descrição'}[key]}<input className={field} disabled={busy} value={d[key]} maxLength={key==='name'?150:2000} onChange={e=>update(d.id,{[key]:e.target.value})}/></label>)}<label className="min-w-0 text-xs font-bold text-muted-foreground">Categoria<select className={field} value={d.category_id} disabled={busy} onChange={e=>update(d.id,{category_id:e.target.value})}>{data.categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label></div></div></article>)}</div>
+ {drafts.length>0&&<Button className="mt-5" disabled={busy} onClick={save}><Save/>Salvar produtos e fotos</Button>}</section>
+ <section className="border-t border-border py-7"><h2 className="text-xl font-bold">Produtos e categorias do site</h2>{data.categories.map(c=><div key={c.id} className="mt-6"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3"><h3 className="font-bold">{c.name}</h3><Button variant="outline" className="text-destructive" disabled={busy} onClick={()=>deleteEntry(c.id,'category',c.name)}><Trash2/>Excluir categoria</Button></div><div className="divide-y divide-border">{data.products.filter(p=>p.category_id===c.id).map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="flex min-w-0 items-center gap-3">{resolvePhoto(p.image_path,data.images)?<img src={resolvePhoto(p.image_path,data.images)} alt={p.name} className="size-16 shrink-0 rounded-md object-cover"/>:<Camera className="size-12 shrink-0 text-muted-foreground"/>}<div className="min-w-0"><p className="break-words font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">R$ {Number(p.price).toFixed(2).replace('.',',')}</p></div></div><div className="flex flex-wrap gap-2"><Button asChild variant="outline" disabled={busy}><label><Camera/>Alterar foto<input aria-label={`Alterar foto de ${p.name}`} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} className="hidden" onChange={e=>replacePhoto(p.id,e.target.files?.[0])}/></label></Button><Button variant="ghost" className="text-destructive" disabled={busy} aria-label={`Excluir ${p.name}`} onClick={()=>deleteEntry(p.id,'product',p.name)}><Trash2/>Excluir</Button></div></div>)}</div></div>)}</section>
+ </>}
+ </div></main>;
 }
