@@ -100,6 +100,14 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Error('Unauthorized: No user ID found in token');
     }
 
+    // Enforce the administrator allowlist on the server for every protected action.
+    const authenticatedEmail = typeof data.claims.email === 'string'
+      ? data.claims.email.trim().toLowerCase()
+      : '';
+    if (authenticatedEmail !== 'edhudhudhu@gmail.com') {
+      throw new Error('Forbidden: This Google account is not authorized to access the control panel.');
+    }
+
     return next({
       context: {
         supabase,
