@@ -8,6 +8,13 @@
       "when": 1796087158993,
       "tag": "0000_shared_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796087158994,
+      "tag": "0001_padilhas_admin_and_storage",
+      "breakpoints": true
     }
   ]
 }
