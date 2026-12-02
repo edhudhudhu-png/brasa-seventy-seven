@@ -209,7 +209,7 @@ function Index() {
   const links = [["Início", "inicio"], ["Cardápio", "cardapio"], ["Sobre", "historia"], ["Galeria", "galeria"], ["Contato", "contato"]];
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
-      <header className="sticky top-3 z-50 mx-3 mt-3 flex max-w-6xl flex-wrap items-center justify-between rounded-3xl border border-border bg-background/90 px-4 py-2 backdrop-blur-md sm:px-6 sm:py-3 xl:mx-auto">
+      <header className="fixed left-3 right-3 top-3 z-50 mx-auto flex w-[calc(100%-1.5rem)] max-w-6xl flex-wrap items-center justify-between rounded-3xl border border-border bg-background/95 px-4 py-2 shadow-lg backdrop-blur-md sm:px-6 sm:py-3">
         <a href="#inicio" aria-label="Padilhas Burguer — início" className="flex shrink-0 items-center">
           <img src={logo} alt="Logo Padilhas Burguer" width={64} height={64} className="h-12 w-12 object-contain sm:h-14 sm:w-14" />
         </a>
@@ -233,6 +233,7 @@ function Index() {
           </nav>
         )}
       </header>
+      <div aria-hidden="true" className="h-20 md:h-24" />
 
       <section id="inicio" className="relative" style={{ backgroundImage: "var(--glow)" }}>
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2 md:py-28">
