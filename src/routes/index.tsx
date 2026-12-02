@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { catalogQuery, resolvePhoto } from "@/lib/catalog";
+import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star } from "lucide-react";
@@ -167,6 +168,10 @@ function Index() {
   const { data } = useSuspenseQuery(catalogQuery);
   const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${Number(p.price).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
   const visibleTab = catalog[tab] ? tab : Object.keys(catalog).find(k=>k!=="Combos") ?? "";
+  const galleryPhotos = data.products.flatMap(product => {
+    const src = resolvePhoto(product.image_path, data.images);
+    return src ? [{ id: product.id, name: product.name, src }] : [];
+  });
   useEffect(() => {
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
@@ -281,11 +286,11 @@ function Index() {
       <section id="galeria" data-reveal className="mx-auto max-w-6xl px-6 py-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div><Eyebrow>Galeria</Eyebrow><h2 className={`${display} max-w-xl text-5xl`}>Momentos que valem a pena compartilhar.</h2></div>
-          <a href="https://instagram.com/brasa77burger" target="_blank" rel="noreferrer" className={`${btn} border border-border hover:bg-accent`}>Ver galeria <ArrowRight className="h-4 w-4" /></a>
+          <Button asChild variant="outline" className={`${btn} h-auto`}><a href="https://www.instagram.com/padilhasburguer/" target="_blank" rel="noopener noreferrer">Ver galeria <ArrowRight className="h-4 w-4" /></a></Button>
         </div>
         <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
-          {[hero, bacon, grill, spicy].map((src, n) => (
-            <img key={n} src={src} alt={`Galeria Padilhas Burguer ${n + 1}, imagem conceitual`} loading="lazy" width={600} height={600} className="aspect-square w-full rounded-xl object-cover" />
+          {galleryPhotos.map(photo => (
+            <img key={photo.id} src={photo.src} alt={photo.name} loading="lazy" width={600} height={600} className="aspect-square w-full rounded-xl object-cover" />
           ))}
         </div>
       </section>

@@ -35,3 +35,4 @@ use the editor.
 - Catalog writes and image analysis require a server-validated admin role; public readers can only read menu data and obtain expiring image links.
 - Extract product photo rectangles from menu screenshots before uploading; never store an entire screenshot as a product image.
 - Legacy browser data imports only after an administrator confirms, and remains untouched until the import succeeds.
+- The public gallery resolves photos from the shared catalog query, not a separate static list, so catalog photo changes also update the gallery.

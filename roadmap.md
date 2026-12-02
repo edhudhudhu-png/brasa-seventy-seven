@@ -1,5 +1,7 @@
 # Central de controle
 
+- [x] Direcionar a galeria ao Instagram oficial e exibir fotos do catálogo compartilhado.
+
 - [x] Salvar catálogo compartilhado na nuvem e migrar cadastros locais.
 - [x] Extrair produtos dos prints e recortar as fotos dos alimentos.
 - [x] Trocar fotos e excluir produtos/categorias com confirmação.
