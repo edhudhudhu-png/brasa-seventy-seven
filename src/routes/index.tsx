@@ -3,7 +3,7 @@ import { catalogQuery, resolvePhoto } from "@/lib/catalog";
 import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star, Plus, Minus, Trash2 } from "lucide-react";
+import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Plus, Minus, Trash2 } from "lucide-react";
 import burgerClosed from "../assets/brasa-burger-closed.png";
 import layers from "../assets/brasa-burger-layers.png";
 import hero from "../assets/brasa-hero.jpg";
@@ -66,12 +66,6 @@ const features = [
   { icon: Sparkles, t: "Ingredientes selecionados", d: "Qualidade em cada detalhe." },
   { icon: Flame, t: "Feito na brasa", d: "O verdadeiro sabor do fogo." },
 ];
-const reviews = [
-  "O hambúrguer é absurdo de bom! A carne tem muito sabor e o bacon é crocante na medida.",
-  "Ambiente muito bonito, atendimento excelente e o lanche chegou perfeito.",
-  "O cheddar e o molho da casa fazem muita diferença em cada mordida.",
-];
-
 const display = "font-display font-black italic uppercase leading-[0.9] tracking-tight";
 const btn = "inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold uppercase transition-colors";
 
@@ -319,19 +313,6 @@ function Index() {
         <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {galleryPhotos.map(photo => (
             <img key={photo.id} src={photo.src} alt={photo.name} loading="lazy" width={600} height={600} className="aspect-square w-full rounded-xl object-cover" />
-          ))}
-        </div>
-      </section>
-
-      <section data-reveal className="mx-auto max-w-6xl px-6 py-16">
-        <Eyebrow>Depoimentos demonstrativos</Eyebrow>
-        <h2 className={`${display} text-5xl`}>O que nossos clientes poderiam dizer</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {reviews.map((r) => (
-            <blockquote key={r} className="rounded-xl border border-border bg-card p-6">
-              <div className="flex gap-1 text-brand">{Array.from({ length: 5 }).map((_, k) => <Star key={k} className="h-4 w-4 fill-current" />)}</div>
-              <p className="mt-4 text-muted-foreground">“{r}”</p>
-            </blockquote>
           ))}
         </div>
       </section>
