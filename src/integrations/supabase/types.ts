@@ -20,6 +20,7 @@ export type Database = {
           name: string
           position: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -45,6 +46,7 @@ export type Database = {
           price: number
           tag: string | null
         }
+        ComputedFields: never
         Insert: {
           accompaniments?: string
           category_id: string
@@ -85,6 +87,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -105,6 +108,7 @@ export type Database = {
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
         }
         Returns: boolean
       }
