@@ -333,9 +333,6 @@ function Index() {
         <a href="/central" className="mt-6 inline-flex items-center justify-center gap-3 rounded-full border border-primary bg-primary px-7 py-3.5 text-sm font-extrabold uppercase tracking-wider text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Acessar central de controle <ArrowRight className="h-4 w-4" /></a>
       </footer>
 
-      <a href={orderLink} target="_blank" rel="noreferrer" className="fixed inset-x-4 bottom-4 z-50 flex items-center justify-center gap-2 rounded-full bg-primary py-4 text-sm font-bold uppercase text-primary-foreground shadow-2xl md:hidden">
-        <MessageCircle className="h-5 w-5" /> Pedir pelo WhatsApp
-      </a>
     </div>
   );
 }
