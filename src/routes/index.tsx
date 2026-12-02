@@ -214,7 +214,7 @@ function Index() {
         </nav>
         <div className="flex items-center gap-2 sm:gap-4">
           <button type="button" onClick={() => setCartOpen(true)} aria-label={`Abrir carrinho com ${cart.reduce((n, line) => n + line.quantity, 0)} itens`} className="relative flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold uppercase"><ShoppingBag className="h-5 w-5" /><span className="hidden sm:inline">Carrinho</span>{cart.reduce((n, line) => n + line.quantity, 0) > 0 && <span className="absolute -right-1 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{cart.reduce((n, line) => n + line.quantity, 0)}</span>}</button>
-          <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} bg-primary px-4 py-2 text-xs text-primary-foreground hover:bg-primary/90 sm:px-6 sm:text-sm`}>Fazer pedido <ArrowRight className="hidden h-4 w-4 sm:block" /></a>
+          <a href="#cardapio" className={`${btn} bg-primary px-4 py-2 text-xs text-primary-foreground hover:bg-primary/90 sm:px-6 sm:text-sm`}>Fazer pedido <ArrowRight className="hidden h-4 w-4 sm:block" /></a>
           <button type="button" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-11 items-center justify-center rounded-full border border-border md:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
