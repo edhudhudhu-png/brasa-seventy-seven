@@ -19,7 +19,7 @@ export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery),
   head: () => ({
     meta: [
-      { title: "Padilhas Burguer — Hambúrgueres artesanais" },
+      { title: "Padilhas Burguer — Hambúrgueres e lanches" },
       { name: "description", content: "Carne na brasa, ingredientes de verdade e sabor que fica na memória." },
       { property: "og:title", content: "Padilhas Burguer — Cardápio" },
       { property: "og:description", content: "Confira nossos hambúrgueres, acompanhamentos e combos." },
@@ -41,10 +41,10 @@ const HIDDEN_CATEGORIES_KEY = "padilhas-hidden-categories-v1";
 const HIDDEN_PRODUCTS_KEY = "padilhas-hidden-products-v1";
 const menu: Record<string, Item[]> = {
   Burgers: [
-    { name: "Padilhas Burguer", desc: "Blend artesanal 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
-    { name: "Cheddar Bacon", desc: "Blend artesanal 160g, cheddar duplo, bacon crocante e maionese defumada.", price: "R$ 36,90", img: bacon },
+    { name: "Padilhas Burguer", desc: "Hambúrguer 160g, cheddar, bacon crocante, cebola roxa e molho especial da casa.", price: "R$ 32,90", img: hero, tag: "Mais pedido" },
+    { name: "Cheddar Bacon", desc: "Hambúrguer 160g, cheddar duplo, bacon crocante e maionese defumada.", price: "R$ 36,90", img: bacon },
     { name: "BBQ Onion", desc: "Blend 160g, cheddar, bacon, cebola caramelizada e molho barbecue.", price: "R$ 34,90", img: bbq },
-    { name: "Mushroom Burger", desc: "Blend artesanal, queijo prato, cogumelos salteados e molho especial.", price: "R$ 39,90", img: mushroom },
+    { name: "Mushroom Burger", desc: "Hambúrguer, queijo prato, cogumelos salteados e molho especial.", price: "R$ 39,90", img: mushroom },
     { name: "Spicy Burger", desc: "Blend 160g, cheddar, pimenta, jalapeño e molho picante da casa.", price: "R$ 34,90", img: spicy, tag: "Novo" },
   ],
   Acompanhamentos: [
@@ -61,7 +61,7 @@ const combos: Item[] = [
 ];
 export { menu, combos };
 const features = [
-  { icon: Beef, t: "Carne artesanal", d: "Selecionada e preparada na brasa." },
+  { icon: Beef, t: "Sabor de verdade", d: "Combinações preparadas para matar sua fome." },
   { icon: Wheat, t: "Pão fresco", d: "Produzido diariamente para mais sabor." },
   { icon: Sparkles, t: "Ingredientes selecionados", d: "Qualidade em cada detalhe." },
   { icon: Flame, t: "Feito na brasa", d: "O verdadeiro sabor do fogo." },
@@ -232,7 +232,7 @@ function Index() {
       <section id="inicio" className="relative" style={{ backgroundImage: "var(--glow)" }}>
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-20 md:grid-cols-2 md:py-28">
           <div className="hero-copy-in">
-            <Eyebrow>Hambúrgueres artesanais</Eyebrow>
+            <Eyebrow>Hambúrgueres cheios de sabor</Eyebrow>
             <h1 className={`${display} mt-4 text-7xl md:text-9xl`}>Padilhas <span className="text-brand">Burguer</span></h1>
             <h2 className="font-display mt-2 text-4xl font-extrabold uppercase leading-none md:text-5xl">O hambúrguer que merece sua fome.</h2>
             <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na brasa, ingredientes de verdade e sabor que fica na memória.</p>
@@ -329,7 +329,7 @@ function Index() {
 
       <footer className="border-t border-border pb-28 pt-10 md:pb-10 text-center text-sm text-muted-foreground">
         <p className="font-display text-2xl font-black italic text-foreground">PADILHAS <span className="text-brand">BURGUER</span></p>
-        <p className="mt-2">© {new Date().getFullYear()} Padilhas Burguer. Hambúrgueres artesanais.</p>
+        <p className="mt-2">© {new Date().getFullYear()} Padilhas Burguer. Hambúrgueres e muito sabor.</p>
         <a href="/central" className="mt-6 inline-flex items-center justify-center gap-3 rounded-full border border-primary bg-primary px-7 py-3.5 text-sm font-extrabold uppercase tracking-wider text-primary-foreground shadow-lg shadow-primary/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">Acessar central de controle <ArrowRight className="h-4 w-4" /></a>
       </footer>
 
