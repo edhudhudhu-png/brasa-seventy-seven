@@ -3,7 +3,7 @@ import { catalogQuery, resolvePhoto } from "@/lib/catalog";
 import { Button } from "@/components/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star } from "lucide-react";
+import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Star, Plus, Minus, Trash2 } from "lucide-react";
 import burgerClosed from "../assets/brasa-burger-closed.png";
 import layers from "../assets/brasa-burger-layers.png";
 import hero from "../assets/brasa-hero.jpg";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const WA = "https://wa.me/5511987654321?text=";
+const WA = "https://wa.me/554498784150?text=";
 const wa = (t: string) => WA + encodeURIComponent(t);
 const orderLink = wa("Olá! Quero fazer um pedido na Padilhas Burguer.");
 
@@ -141,7 +141,7 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="font-display text-sm font-extrabold italic uppercase text-brand">{children}</p>;
 }
 
-function Card({ i }: { i: Item }) {
+function Card({ i, onAdd }: { i: Item; onAdd: (item: Item) => void }) {
   return (
     <article className="group overflow-hidden rounded-xl border border-border bg-card">
       <div className="relative aspect-[4/3] overflow-hidden">
@@ -155,7 +155,7 @@ function Card({ i }: { i: Item }) {
         {i.accompaniments && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">Acompanha:</strong> {i.accompaniments}</p>}
         <div className="mt-4 flex items-center justify-between">
           <strong className="text-lg text-brand">{i.price}</strong>
-          <a href={wa(`Olá! Quero pedir ${i.name}.`)} target="_blank" rel="noreferrer" className="rounded-full border border-border px-5 py-3 text-xs font-bold uppercase hover:bg-primary hover:text-primary-foreground">Adicionar</a>
+          <button type="button" onClick={() => onAdd(i)} className="rounded-full bg-primary px-5 py-3 text-xs font-bold uppercase text-primary-foreground transition hover:bg-primary/90">Adicionar ao carrinho</button>
         </div>
       </div>
     </article>
@@ -165,13 +165,38 @@ function Card({ i }: { i: Item }) {
 function Index() {
   const [tab, setTab] = useState("Burgers");
   const [open, setOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cart, setCart] = useState<{ name: string; price: number; quantity: number }[]>([]);
+  const addToCart = (item: Item) => {
+    const price = Number(item.price.replace(/[^0-9,]/g, "").replace(",", "."));
+    setCart(current => {
+      const found = current.find(line => line.name === item.name);
+      return found
+        ? current.map(line => line.name === item.name ? { ...line, quantity: line.quantity + 1 } : line)
+        : [...current, { name: item.name, price, quantity: 1 }];
+    });
+  };
+  const changeQuantity = (name: string, delta: number) => setCart(current =>
+    current.map(line => line.name === name ? { ...line, quantity: line.quantity + delta } : line).filter(line => line.quantity > 0)
+  );
+  const subtotal = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const deliveryFee = cart.length ? 4 : 0;
+  const total = subtotal + deliveryFee;
+  const money = (value: number) => `R$ ${value.toFixed(2).replace(".", ",")}`;
+  const finishOrder = () => {
+    const lines = cart.map(line => `• ${line.quantity}x ${line.name} — ${money(line.price * line.quantity)}`).join("\n");
+    const message = `Olá! Quero finalizar meu pedido na Padilhas Burguer:\n\n${lines}\n\nSubtotal: ${money(subtotal)}\nTaxa de entrega: ${money(deliveryFee)}\nTOTAL: ${money(total)}`;
+    window.open(wa(message), "_blank", "noopener,noreferrer");
+  };
   const { data } = useSuspenseQuery(catalogQuery);
   const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${Number(p.price).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
   const visibleTab = catalog[tab] ? tab : Object.keys(catalog).find(k=>k!=="Combos") ?? "";
-  const galleryPhotos = data.products.flatMap(product => {
-    const src = resolvePhoto(product.image_path, data.images);
-    return src ? [{ id: product.id, name: product.name, src }] : [];
-  });
+  const galleryPhotos = [
+    { id: "padilhas", name: "Padilhas Burguer", src: hero },
+    { id: "cheddar-bacon", name: "Cheddar Bacon", src: bacon },
+    { id: "bbq-onion", name: "BBQ Onion", src: bbq },
+    { id: "mushroom", name: "Mushroom Burger", src: mushroom },
+  ];
   useEffect(() => {
     const io = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
@@ -192,7 +217,7 @@ function Index() {
           ))}
         </nav>
         <div className="flex items-center gap-2 sm:gap-4">
-          <ShoppingBag className="hidden h-5 w-5 sm:block" />
+          <button type="button" onClick={() => setCartOpen(true)} aria-label={`Abrir carrinho com ${cart.reduce((n, line) => n + line.quantity, 0)} itens`} className="relative flex items-center gap-2 rounded-full border border-border px-3 py-2 text-xs font-bold uppercase"><ShoppingBag className="h-5 w-5" /><span className="hidden sm:inline">Carrinho</span>{cart.reduce((n, line) => n + line.quantity, 0) > 0 && <span className="absolute -right-1 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{cart.reduce((n, line) => n + line.quantity, 0)}</span>}</button>
           <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} bg-primary px-4 py-2 text-xs text-primary-foreground hover:bg-primary/90 sm:px-6 sm:text-sm`}>Fazer pedido <ArrowRight className="hidden h-4 w-4 sm:block" /></a>
           <button type="button" aria-label={open ? "Fechar menu" : "Abrir menu"} aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-11 items-center justify-center rounded-full border border-border md:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -243,7 +268,7 @@ function Index() {
             ))}
           </div>
         </div>
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(catalog[visibleTab] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{(catalog[visibleTab] ?? []).map((i) => <Card key={i.name} i={i} onAdd={addToCart} />)}</div>
       </section>
 
       <section data-reveal className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-16 md:grid-cols-2">
@@ -271,7 +296,7 @@ function Index() {
       <section data-reveal className="mx-auto max-w-6xl px-6 py-16">
         <Eyebrow>Combos especiais</Eyebrow>
         <h2 className={`${display} text-6xl`}>Escolha o seu favorito</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">{(catalog["Combos"] ?? []).map((i) => <Card key={i.name} i={i} />)}</div>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">{(catalog["Combos"] ?? []).map((i) => <Card key={i.name} i={i} onAdd={addToCart} />)}</div>
       </section>
 
       <section id="contato" data-reveal className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
@@ -307,6 +332,16 @@ function Index() {
           ))}
         </div>
       </section>
+
+      {cartOpen && <div className="fixed inset-0 z-[80] bg-black/60" role="presentation" onClick={() => setCartOpen(false)}>
+        <aside role="dialog" aria-modal="true" aria-label="Carrinho de compras" onClick={event => event.stopPropagation()} className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-background p-5 shadow-2xl sm:p-7">
+          <div className="flex items-center justify-between border-b border-border pb-5"><div><p className="text-xs font-bold uppercase tracking-widest text-brand">Seu pedido</p><h2 className="font-display text-3xl font-black uppercase">Carrinho</h2></div><button type="button" onClick={() => setCartOpen(false)} aria-label="Fechar carrinho" className="rounded-full border border-border p-3"><X className="h-5 w-5" /></button></div>
+          {cart.length === 0 ? <div className="flex flex-1 flex-col items-center justify-center text-center"><ShoppingBag className="h-12 w-12 text-muted-foreground" /><p className="mt-4 font-bold uppercase">Seu carrinho está vazio</p><p className="mt-2 text-sm text-muted-foreground">Adicione seus hambúrgueres favoritos para começar.</p><button type="button" onClick={() => setCartOpen(false)} className="mt-6 rounded-full bg-primary px-6 py-3 text-sm font-bold uppercase text-primary-foreground">Ver cardápio</button></div> : <>
+            <div className="flex-1 space-y-4 overflow-y-auto py-5">{cart.map(line => <div key={line.name} className="flex items-center justify-between gap-3 border-b border-border pb-4"><div className="min-w-0"><p className="font-bold">{line.name}</p><p className="mt-1 text-sm text-brand">{money(line.price)} cada</p><p className="mt-1 text-sm font-semibold">{money(line.price * line.quantity)}</p></div><div className="flex shrink-0 items-center gap-2"><button type="button" aria-label={`Diminuir ${line.name}`} onClick={() => changeQuantity(line.name, -1)} className="rounded-full border border-border p-2"><Minus className="h-4 w-4" /></button><span className="w-5 text-center text-sm font-bold">{line.quantity}</span><button type="button" aria-label={`Aumentar ${line.name}`} onClick={() => changeQuantity(line.name, 1)} className="rounded-full border border-border p-2"><Plus className="h-4 w-4" /></button><button type="button" aria-label={`Remover ${line.name}`} onClick={() => setCart(current => current.filter(item => item.name !== line.name))} className="ml-1 rounded-full p-2 text-destructive"><Trash2 className="h-4 w-4" /></button></div></div>)}</div>
+            <div className="space-y-3 border-t border-border pt-5"><div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{money(subtotal)}</span></div><div className="flex justify-between text-sm"><span className="text-muted-foreground">Taxa de entrega</span><span>{money(deliveryFee)}</span></div><div className="flex justify-between border-t border-border pt-3 text-lg font-black"><span>Total</span><span className="text-brand">{money(total)}</span></div><button type="button" onClick={finishOrder} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-sm font-extrabold uppercase text-primary-foreground transition hover:bg-primary/90"><MessageCircle className="h-5 w-5" />Finalizar pelo WhatsApp</button><p className="text-center text-xs text-muted-foreground">O pedido completo e o total serão enviados para o WhatsApp da empresa.</p></div>
+          </>}
+        </aside>
+      </div>}
 
       <footer className="border-t border-border pb-28 pt-10 md:pb-10 text-center text-sm text-muted-foreground">
         <p className="font-display text-2xl font-black italic text-foreground">PADILHAS <span className="text-brand">BURGUER</span></p>
