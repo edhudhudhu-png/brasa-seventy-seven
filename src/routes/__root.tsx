@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Padilhas Burguer — Hambúrgueres artesanais" },
-      { name: "description", content: "Carne na brasa, ingredientes de verdade e sabor que fica na memória." },
+      { name: "description", content: "Carne na chapa, ingredientes de verdade e sabor que fica na memória." },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Padilhas Burguer" },
       { property: "og:description", content: "Padilhas Burguer — hambúrgueres artesanais." },

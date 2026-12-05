@@ -24,7 +24,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Padilhas Burguer — Hambúrgueres e lanches" },
-      { name: "description", content: "Carne na brasa, ingredientes de verdade e sabor que fica na memória." },
+      { name: "description", content: "Carne na chapa, ingredientes de verdade e sabor que fica na memória." },
       { property: "og:title", content: "Padilhas Burguer — Cardápio" },
       { property: "og:description", content: "Confira nossos hambúrgueres, acompanhamentos e combos." },
       { property: "og:type", content: "website" },
@@ -52,7 +52,7 @@ const menu: Record<string, Item[]> = {
     { name: "Spicy Burger", desc: "Blend 160g, cheddar, pimenta, jalapeño e molho picante da casa.", price: "R$ 34,90", img: spicy, tag: "Novo" },
   ],
   Acompanhamentos: [
-    { name: "Batata na Brasa", desc: "Batata rústica crocante com sal e alecrim.", price: "R$ 18,90", img: fries },
+    { name: "Batata na Chapa", desc: "Batata rústica crocante com sal e alecrim.", price: "R$ 18,90", img: fries },
   ],
   Bebidas: [
     { name: "Refrigerante lata", desc: "350ml, consulte os sabores.", price: "R$ 7,90", img: fries },
@@ -68,7 +68,7 @@ const features = [
   { icon: Beef, t: "Sabor de verdade", d: "Combinações preparadas para matar sua fome." },
   { icon: Wheat, t: "Pão fresco", d: "Produzido diariamente para mais sabor." },
   { icon: Sparkles, t: "Ingredientes selecionados", d: "Qualidade em cada detalhe." },
-  { icon: Flame, t: "Feito na brasa", d: "O verdadeiro sabor do fogo." },
+  { icon: Flame, t: "Feito na chapa", d: "O verdadeiro sabor do fogo." },
 ];
 const display = "font-display font-black italic uppercase leading-[0.9] tracking-tight";
 const btn = "inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold uppercase transition-colors";
@@ -244,7 +244,7 @@ function Index() {
             <Eyebrow>Hambúrgueres cheios de sabor</Eyebrow>
             <h1 className={`${display} mt-4 text-7xl md:text-9xl`}>Padilhas <span className="text-brand">Burguer</span></h1>
             <h2 className="font-display mt-2 text-4xl font-extrabold uppercase leading-none md:text-5xl">O hambúrguer que merece sua fome.</h2>
-            <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na brasa, ingredientes de verdade e sabor que fica na memória.</p>
+            <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na chapa, ingredientes de verdade e sabor que fica na memória.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#cardapio" className={`${btn} justify-center bg-primary text-primary-foreground hover:bg-primary/90`}>Ver cardápio <ArrowRight className="h-4 w-4" /></a>
               <WhatsAppOrderButton message={orderMessage} className={`${btn} h-auto justify-center border border-border bg-background text-foreground hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></WhatsAppOrderButton>
@@ -289,11 +289,11 @@ function Index() {
 
       <section id="historia" data-reveal className="relative my-16 overflow-hidden">
         <div className="grill-reveal">
-          <img src={grill} alt="Carne na brasa, imagem conceitual" loading="lazy" width={1600} height={900} className="h-full w-full object-cover opacity-40" />
+          <img src={grill} alt="Carne na chapa, imagem conceitual" loading="lazy" width={1600} height={900} className="h-full w-full object-cover opacity-40" />
         </div>
         <Embers count={9} />
         <div className="relative mx-auto max-w-6xl px-6 py-32">
-          <Eyebrow>Nossa brasa</Eyebrow>
+          <Eyebrow>Nossa chapa</Eyebrow>
           <h2 className={`${display} max-w-2xl text-6xl`}>Mais que uma hamburgueria, uma paixão.</h2>
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">Na Padilhas Burguer, o fogo encontra ingredientes selecionados para criar camadas de sabor. Uma experiência direta, intensa e preparada com cuidado.</p>
         </div>
@@ -306,7 +306,7 @@ function Index() {
       </section>
 
       <section id="contato" data-reveal className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
-        <img src={fries} alt="Batatas e brasas, imagem conceitual" loading="lazy" width={1600} height={700} className="absolute inset-0 h-full w-full object-cover opacity-50" />
+        <img src={fries} alt="Batatas douradas, imagem conceitual" loading="lazy" width={1600} height={700} className="absolute inset-0 h-full w-full object-cover opacity-50" />
         <div className="relative px-6 py-16 sm:px-10 sm:py-20">
           <h2 className={`${display} text-6xl`}>Bateu a fome?</h2>
           <p className="mt-3 text-lg">Seu próximo burger está a poucos cliques.</p>
