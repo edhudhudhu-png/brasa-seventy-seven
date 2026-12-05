@@ -187,3 +187,27 @@
   [data-reveal] { opacity: 1; transform: none; }
   .grill-reveal { clip-path: none; transform: none; }
 }
+
+
+/* Fail-safe: page content must remain visible even if IntersectionObserver
+   is delayed, skipped, or behaves inconsistently on mobile Safari. */
+[data-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+/* The grill artwork also stays visible without the reveal observer. */
+.grill-reveal {
+  clip-path: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  .grill-reveal {
+    opacity: 1;
+    clip-path: none;
+    transform: none;
+    transition: none;
+  }
+}
