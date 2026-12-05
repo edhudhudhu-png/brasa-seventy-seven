@@ -1,5 +1,7 @@
 # Central de controle
 
+- [x] Exigir nome e telefone na finalização pelo WhatsApp, com aviso para facilitar a entrega pelo motoboy; verificar carrinho e página individual no celular.
+
 - [x] Criar páginas individuais dos produtos com foto, descrição, ingredientes e pedido pelo WhatsApp.
 
 - [x] Direcionar a galeria ao Instagram oficial e exibir fotos do catálogo compartilhado.

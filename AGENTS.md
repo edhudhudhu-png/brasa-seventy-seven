@@ -37,3 +37,4 @@ use the editor.
 - Legacy browser data imports only after an administrator confirms, and remains untouched until the import succeeds.
 - The public gallery resolves photos from the shared catalog query, not a separate static list, so catalog photo changes also update the gallery.
 - Product detail pages use catalog IDs and the shared catalog query, so edits appear consistently and deleted products return not found without duplicate data.
+- Validate customer data through the shared order schema before generating any WhatsApp order link; reuse customer fields across checkout entry points to avoid bypasses.

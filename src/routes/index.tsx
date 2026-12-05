@@ -1,6 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { catalogQuery, resolvePhoto } from "@/lib/catalog";
 import { Button } from "@/components/ui/button";
+import { CustomerFields } from "@/components/CustomerFields";
+import { WhatsAppOrderButton } from "@/components/WhatsAppOrderButton";
+import { checkoutSchema, customerOrderLink } from "@/lib/order";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CatalogError, CatalogNotFound } from "@/components/CatalogPageState";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -33,9 +36,7 @@ export const Route = createFileRoute("/")({
   notFoundComponent: CatalogNotFound,
 });
 
-const WA = "https://wa.me/554498784150?text=";
-const wa = (t: string) => WA + encodeURIComponent(t);
-const orderLink = wa("Olá! Quero fazer um pedido na Padilhas Burguer.");
+const orderMessage = "Olá! Quero fazer um pedido na Padilhas Burguer.";
 
 type Item = { id?: string; name: string; desc: string; price: string; img?: string; tag?: string; ingredients?: string; accompaniments?: string };
 const CATALOG_STORAGE_KEY = "padilhas-catalog-v1";
@@ -167,6 +168,9 @@ function Index() {
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<{ name: string; price: number; quantity: number }[]>([]);
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const checkout = checkoutSchema.safeParse({ name: customerName, phone: customerPhone, address: deliveryAddress });
   const addToCart = (item: Item) => {
     const price = Number(item.price.replace(/[^0-9,]/g, "").replace(",", "."));
     setCart(current => {
@@ -185,9 +189,9 @@ function Index() {
   const money = (value: number) => `R$ ${value.toFixed(2).replace(".", ",")}`;
   const finishOrder = () => {
     const lines = cart.map(line => `• ${line.quantity}x ${line.name} — ${money(line.price * line.quantity)}`).join("\n");
-    if (!deliveryAddress.trim()) return;
+    if (!checkout.success || cart.length === 0) return;
     const message = `Olá! Quero finalizar meu pedido na Padilhas Burguer:\n\nEndereço de entrega: ${deliveryAddress.trim()}\n\n${lines}\n\nSubtotal: ${money(subtotal)}\nTaxa de entrega: ${money(deliveryFee)}\nTOTAL: ${money(total)}`;
-    window.open(wa(message), "_blank", "noopener,noreferrer");
+    window.open(customerOrderLink(checkout.data, message), "_blank", "noopener,noreferrer");
   };
   const { data } = useSuspenseQuery(catalogQuery);
   const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({id:p.id,name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${Number(p.price).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
@@ -243,7 +247,7 @@ function Index() {
             <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na brasa, ingredientes de verdade e sabor que fica na memória.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#cardapio" className={`${btn} justify-center bg-primary text-primary-foreground hover:bg-primary/90`}>Ver cardápio <ArrowRight className="h-4 w-4" /></a>
-              <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} justify-center border border-border hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></a>
+              <WhatsAppOrderButton message={orderMessage} className={`${btn} h-auto justify-center border border-border bg-background text-foreground hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></WhatsAppOrderButton>
             </div>
           </div>
           <div className="hero-image-in relative -mx-6 h-[390px] md:mx-0 md:h-[600px]">
@@ -306,7 +310,7 @@ function Index() {
         <div className="relative px-6 py-16 sm:px-10 sm:py-20">
           <h2 className={`${display} text-6xl`}>Bateu a fome?</h2>
           <p className="mt-3 text-lg">Seu próximo burger está a poucos cliques.</p>
-          <a href={orderLink} target="_blank" rel="noreferrer" className={`${btn} mt-8 bg-primary text-primary-foreground hover:bg-primary/90`}>Pedir agora <ArrowRight className="h-4 w-4" /></a>
+          <WhatsAppOrderButton message={orderMessage} className={`${btn} mt-8 h-auto bg-primary text-primary-foreground hover:bg-primary/90`}>Pedir agora <ArrowRight className="h-4 w-4" /></WhatsAppOrderButton>
         </div>
       </section>
 
@@ -323,11 +327,11 @@ function Index() {
       </section>
 
       {cartOpen && <div className="fixed inset-0 z-[80] bg-black/60" role="presentation" onClick={() => setCartOpen(false)}>
-        <aside role="dialog" aria-modal="true" aria-label="Carrinho de compras" onClick={event => event.stopPropagation()} className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-background p-5 shadow-2xl sm:p-7">
+        <aside role="dialog" aria-modal="true" aria-label="Carrinho de compras" onClick={event => event.stopPropagation()} className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col overflow-y-auto bg-background p-5 shadow-2xl sm:p-7">
           <div className="flex items-center justify-between border-b border-border pb-5"><div><p className="text-xs font-bold uppercase tracking-widest text-brand">Seu pedido</p><h2 className="font-display text-3xl font-black uppercase">Carrinho</h2></div><button type="button" onClick={() => setCartOpen(false)} aria-label="Fechar carrinho" className="rounded-full border border-border p-3"><X className="h-5 w-5" /></button></div>
           {cart.length === 0 ? <div className="flex flex-1 flex-col items-center justify-center text-center"><ShoppingBag className="h-12 w-12 text-muted-foreground" /><p className="mt-4 font-bold uppercase">Seu carrinho está vazio</p><p className="mt-2 text-sm text-muted-foreground">Adicione seus hambúrgueres favoritos para começar.</p><button type="button" onClick={() => setCartOpen(false)} className="mt-6 rounded-full bg-primary px-6 py-3 text-sm font-bold uppercase text-primary-foreground">Ver cardápio</button></div> : <>
-            <div className="flex-1 space-y-4 overflow-y-auto py-5">{cart.map(line => <div key={line.name} className="flex items-center justify-between gap-3 border-b border-border pb-4"><div className="min-w-0"><p className="font-bold">{line.name}</p><p className="mt-1 text-sm text-brand">{money(line.price)} cada</p><p className="mt-1 text-sm font-semibold">{money(line.price * line.quantity)}</p></div><div className="flex shrink-0 items-center gap-2"><button type="button" aria-label={`Diminuir ${line.name}`} onClick={() => changeQuantity(line.name, -1)} className="rounded-full border border-border p-2"><Minus className="h-4 w-4" /></button><span className="w-5 text-center text-sm font-bold">{line.quantity}</span><button type="button" aria-label={`Aumentar ${line.name}`} onClick={() => changeQuantity(line.name, 1)} className="rounded-full border border-border p-2"><Plus className="h-4 w-4" /></button><button type="button" aria-label={`Remover ${line.name}`} onClick={() => setCart(current => current.filter(item => item.name !== line.name))} className="ml-1 rounded-full p-2 text-destructive"><Trash2 className="h-4 w-4" /></button></div></div>)}</div>
-            <div className="space-y-3 border-t border-border pt-5"><div className="space-y-2"><label htmlFor="delivery-address" className="text-sm font-bold">Endereço de entrega <span className="text-destructive">*</span></label><textarea id="delivery-address" required value={deliveryAddress} onChange={event => setDeliveryAddress(event.target.value)} placeholder="Rua, número, bairro, complemento e ponto de referência" rows={3} className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" /><p className="text-xs text-muted-foreground">Obrigatório para enviar seu pedido.</p></div><div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{money(subtotal)}</span></div><div className="flex justify-between text-sm"><span className="text-muted-foreground">Taxa de entrega</span><span>{money(deliveryFee)}</span></div><div className="flex justify-between border-t border-border pt-3 text-lg font-black"><span>Total</span><span className="text-brand">{money(total)}</span></div><button type="button" onClick={finishOrder} disabled={!deliveryAddress.trim()} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-4 text-sm font-extrabold uppercase text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-5 w-5" />Finalizar pelo WhatsApp</button><p className="text-center text-xs text-muted-foreground">O pedido completo e o total serão enviados para o WhatsApp da empresa.</p></div>
+            <div className="shrink-0 space-y-4 py-5">{cart.map(line => <div key={line.name} className="flex items-center justify-between gap-3 border-b border-border pb-4"><div className="min-w-0"><p className="font-bold">{line.name}</p><p className="mt-1 text-sm text-brand">{money(line.price)} cada</p><p className="mt-1 text-sm font-semibold">{money(line.price * line.quantity)}</p></div><div className="flex shrink-0 items-center gap-2"><button type="button" aria-label={`Diminuir ${line.name}`} onClick={() => changeQuantity(line.name, -1)} className="rounded-full border border-border p-2"><Minus className="h-4 w-4" /></button><span className="w-5 text-center text-sm font-bold">{line.quantity}</span><button type="button" aria-label={`Aumentar ${line.name}`} onClick={() => changeQuantity(line.name, 1)} className="rounded-full border border-border p-2"><Plus className="h-4 w-4" /></button><button type="button" aria-label={`Remover ${line.name}`} onClick={() => setCart(current => current.filter(item => item.name !== line.name))} className="ml-1 rounded-full p-2 text-destructive"><Trash2 className="h-4 w-4" /></button></div></div>)}</div>
+            <form onSubmit={event => { event.preventDefault(); finishOrder(); }} className="space-y-3 border-t border-border pt-5"><CustomerFields name={customerName} phone={customerPhone} onNameChange={setCustomerName} onPhoneChange={setCustomerPhone} />{customerPhone && !checkoutSchema.shape.phone.safeParse(customerPhone).success && <p role="status" className="text-sm text-destructive">Informe um telefone válido com DDD.</p>}<div className="space-y-2"><label htmlFor="delivery-address" className="text-sm font-bold">Endereço de entrega <span className="text-destructive">*</span></label><textarea id="delivery-address" required maxLength={500} value={deliveryAddress} onChange={event => setDeliveryAddress(event.target.value)} placeholder="Rua, número, bairro, complemento e ponto de referência" rows={3} className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" /><p className="text-xs text-muted-foreground">Obrigatório para enviar seu pedido.</p></div><div className="flex justify-between text-sm"><span className="text-muted-foreground">Subtotal</span><span>{money(subtotal)}</span></div><div className="flex justify-between text-sm"><span className="text-muted-foreground">Taxa de entrega</span><span>{money(deliveryFee)}</span></div><div className="flex justify-between border-t border-border pt-3 text-lg font-black"><span>Total</span><span className="text-brand">{money(total)}</span></div><Button type="submit" disabled={!checkout.success} className="flex h-auto min-h-12 w-full items-center justify-center gap-2 whitespace-normal rounded-full bg-primary px-6 py-4 text-sm font-extrabold uppercase text-primary-foreground transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-5 w-5" />Finalizar pelo WhatsApp</Button><p className="text-center text-xs text-muted-foreground">O pedido completo e o total serão enviados para o WhatsApp da empresa.</p></form>
           </>}
         </aside>
       </div>}

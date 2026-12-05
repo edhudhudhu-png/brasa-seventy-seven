@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { CatalogError, CatalogNotFound } from '@/components/CatalogPageState';
 import { catalogQuery, resolvePhoto } from '@/lib/catalog';
 import logo from '@/assets/padilhas-logo.webp';
+import { WhatsAppOrderButton } from '@/components/WhatsAppOrderButton';
 
 export const Route = createFileRoute('/lanche/$id')({
   loader: async ({ context, params }) => {
@@ -41,7 +42,7 @@ function ProductPage() {
   const photo = resolvePhoto(product.image_path, data.images);
   const category = data.categories.find(item => item.id === product.category_id);
   const price = product.price.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-  const order = `https://wa.me/554498784150?text=${encodeURIComponent(`Olá! Quero pedir ${product.name} (${price}) na Padilhas Burguer.`)}`;
+  const order = `Olá! Quero pedir ${product.name} (${price}) na Padilhas Burguer.`;
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">
@@ -63,7 +64,7 @@ function ProductPage() {
               {product.ingredients && <section><h2 className="font-display text-2xl font-bold uppercase">Ingredientes</h2><p className="mt-3 whitespace-pre-line break-words leading-relaxed text-muted-foreground">{product.ingredients}</p></section>}
               {product.accompaniments && <section><h2 className="font-display text-2xl font-bold uppercase">Acompanha</h2><p className="mt-3 whitespace-pre-line break-words leading-relaxed text-muted-foreground">{product.accompaniments}</p></section>}
             </div>
-            <Button asChild size="lg" className="mt-8 h-auto min-h-12 w-full whitespace-normal py-4 text-base font-bold"><a href={order} target="_blank" rel="noopener noreferrer"><MessageCircle />Pedir pelo WhatsApp</a></Button>
+            <WhatsAppOrderButton message={order} className="mt-8 h-auto min-h-12 w-full whitespace-normal py-4 text-base font-bold"><MessageCircle />Pedir pelo WhatsApp</WhatsAppOrderButton>
           </div>
         </div>
       </main>
