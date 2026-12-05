@@ -194,7 +194,7 @@ function Index() {
     window.open(customerOrderLink(checkout.data, message), "_blank", "noopener,noreferrer");
   };
   const { data } = useSuspenseQuery(catalogQuery);
-  const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({id:p.id,name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${Number(p.price).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
+  const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({id:p.id,name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${(Number(p.price) - (p.name.trim().toLowerCase().includes("combo gg") ? 4 : 0)).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
   const visibleTab = catalog[tab] ? tab : Object.keys(catalog).find(k=>k!=="Combos") ?? "";
   const galleryPhotos = [
     { id: "padilhas", name: "Padilhas Burguer", src: hero },
