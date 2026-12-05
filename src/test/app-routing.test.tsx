@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+  it("matches an individual product page by its catalog ID", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const matches = router.matchRoutes("/lanche/12345678-1234-1234-1234-123456789012");
+    expect(matches.at(-1)?.routeId).toBe("/lanche/$id");
+    const params = matches.at(-1)?.params;
+    expect(params && 'id' in params ? params.id : undefined).toBe("12345678-1234-1234-1234-123456789012");
+  });
 });

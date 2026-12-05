@@ -1,7 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { catalogQuery, resolvePhoto } from "@/lib/catalog";
 import { Button } from "@/components/ui/button";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CatalogError, CatalogNotFound } from "@/components/CatalogPageState";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Menu, X, MessageCircle, ArrowRight, Beef, Wheat, Sparkles, Flame, ShoppingBag, Plus, Minus, Trash2 } from "lucide-react";
 import burgerClosed from "../assets/brasa-burger-closed.png";
@@ -28,13 +29,15 @@ export const Route = createFileRoute("/")({
     ],
   }),
   component: Index,
+  errorComponent: CatalogError,
+  notFoundComponent: CatalogNotFound,
 });
 
 const WA = "https://wa.me/554498784150?text=";
 const wa = (t: string) => WA + encodeURIComponent(t);
 const orderLink = wa("Olá! Quero fazer um pedido na Padilhas Burguer.");
 
-type Item = { name: string; desc: string; price: string; img?: string; tag?: string; ingredients?: string; accompaniments?: string };
+type Item = { id?: string; name: string; desc: string; price: string; img?: string; tag?: string; ingredients?: string; accompaniments?: string };
 const CATALOG_STORAGE_KEY = "padilhas-catalog-v1";
 const CATEGORIES_KEY = "padilhas-categories-v1";
 const HIDDEN_CATEGORIES_KEY = "padilhas-hidden-categories-v1";
@@ -139,14 +142,16 @@ function Card({ i, onAdd }: { i: Item; onAdd: (item: Item) => void }) {
   return (
     <article className="group overflow-hidden rounded-xl border border-border bg-card">
       <div className="relative aspect-[4/3] overflow-hidden">
+        {i.id && <Link to="/lanche/$id" params={{ id: i.id }} aria-label={`Ver ${i.name}`} className="absolute inset-0 z-10 focus-visible:ring-2 focus-visible:ring-ring" />}
         {i.img ? <img src={i.img} alt={`${i.name}, imagem conceitual`} loading="lazy" width={800} height={600} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" /> : <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-secondary/70 text-muted-foreground"><ShoppingBag className="h-9 w-9 opacity-40" /><span className="text-xs font-bold uppercase tracking-widest">Foto em breve</span></div>}
         {i.tag && <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase text-primary-foreground">{i.tag}</span>}
       </div>
       <div className="p-5">
-        <h3 className="font-display text-2xl font-extrabold uppercase">{i.name}</h3>
+        <h3 className="font-display text-2xl font-extrabold uppercase">{i.id ? <Link to="/lanche/$id" params={{ id: i.id }} className="hover:text-brand">{i.name}</Link> : i.name}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{i.desc}</p>
         {i.ingredients && <p className="mt-2 text-xs text-muted-foreground"><strong className="text-foreground">Ingredientes:</strong> {i.ingredients}</p>}
         {i.accompaniments && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">Acompanha:</strong> {i.accompaniments}</p>}
+        {i.id && <Button asChild variant="link" className="mt-2 h-11 px-0"><Link to="/lanche/$id" params={{ id: i.id }}>Ver detalhes <ArrowRight /></Link></Button>}
         <div className="mt-4 flex items-center justify-between">
           <strong className="text-lg text-brand">{i.price}</strong>
           <button type="button" onClick={() => onAdd(i)} className="rounded-full bg-primary px-5 py-3 text-xs font-bold uppercase text-primary-foreground transition hover:bg-primary/90">Adicionar ao carrinho</button>
@@ -185,7 +190,7 @@ function Index() {
     window.open(wa(message), "_blank", "noopener,noreferrer");
   };
   const { data } = useSuspenseQuery(catalogQuery);
-  const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${Number(p.price).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
+  const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({id:p.id,name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${Number(p.price).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
   const visibleTab = catalog[tab] ? tab : Object.keys(catalog).find(k=>k!=="Combos") ?? "";
   const galleryPhotos = [
     { id: "padilhas", name: "Padilhas Burguer", src: hero },

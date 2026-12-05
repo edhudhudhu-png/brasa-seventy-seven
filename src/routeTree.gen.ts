@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CentralRouteImport } from './routes/central'
+import { Route as LancheIdRouteImport } from './routes/lanche.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const CentralRoute = CentralRouteImport.update({
   path: '/central',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LancheIdRoute = LancheIdRouteImport.update({
+  id: '/lanche/$id',
+  path: '/lanche/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/central': typeof CentralRoute
+  '/lanche/$id': typeof LancheIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/central': typeof CentralRoute
+  '/lanche/$id': typeof LancheIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/central': typeof CentralRoute
+  '/lanche/$id': typeof LancheIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/central'
+  fullPaths: '/' | '/central' | '/lanche/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/central'
-  id: '__root__' | '/' | '/central'
+  to: '/' | '/central' | '/lanche/$id'
+  id: '__root__' | '/' | '/central' | '/lanche/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CentralRoute: typeof CentralRoute
+  LancheIdRoute: typeof LancheIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CentralRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lanche/$id': {
+      id: '/lanche/$id'
+      path: '/lanche/$id'
+      fullPath: '/lanche/$id'
+      preLoaderRoute: typeof LancheIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CentralRoute: CentralRoute,
+  LancheIdRoute: LancheIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

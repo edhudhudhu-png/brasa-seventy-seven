@@ -1,5 +1,7 @@
 # Central de controle
 
+- [x] Criar páginas individuais dos produtos com foto, descrição, ingredientes e pedido pelo WhatsApp.
+
 - [x] Direcionar a galeria ao Instagram oficial e exibir fotos do catálogo compartilhado.
 
 - [x] Salvar catálogo compartilhado na nuvem e migrar cadastros locais.

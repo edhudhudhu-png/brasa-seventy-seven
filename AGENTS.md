@@ -36,3 +36,4 @@ use the editor.
 - Extract product photo rectangles from menu screenshots before uploading; never store an entire screenshot as a product image.
 - Legacy browser data imports only after an administrator confirms, and remains untouched until the import succeeds.
 - The public gallery resolves photos from the shared catalog query, not a separate static list, so catalog photo changes also update the gallery.
+- Product detail pages use catalog IDs and the shared catalog query, so edits appear consistently and deleted products return not found without duplicate data.
