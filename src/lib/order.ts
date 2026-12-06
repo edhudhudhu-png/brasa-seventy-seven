@@ -5,11 +5,17 @@ export const customerSchema = z.object({
   phone: z.string().trim().max(25).regex(/^[+\d\s().-]+$/, 'Informe um telefone válido com DDD.').transform(value => value.replace(/\D/g, '')).refine(value => /^(?:55)?[1-9]\d\d{8,9}$/.test(value), 'Informe um telefone válido com DDD.'),
 });
 
-export const checkoutSchema = customerSchema.extend({
+export const paymentMethods = ['Pix', 'Dinheiro', 'Cartão de crédito', 'Cartão de débito'] as const;
+
+export const orderSchema = customerSchema.extend({
+  paymentMethod: z.enum(paymentMethods, { error: 'Selecione a forma de pagamento.' }),
+});
+
+export const checkoutSchema = orderSchema.extend({
   address: z.string().trim().min(1, 'Informe o endereço de entrega.').max(500, 'O endereço deve ter até 500 caracteres.'),
 });
 
 export function customerOrderLink(customer: unknown, message: string) {
-  const { name, phone } = customerSchema.parse(customer);
-  return `https://wa.me/554498784150?text=${encodeURIComponent(`${message}\n\nNome do cliente: ${name}\nTelefone do cliente: ${phone}`)}`;
+  const { name, phone, paymentMethod } = orderSchema.parse(customer);
+  return `https://wa.me/554498784150?text=${encodeURIComponent(`${message}\n\nNome do cliente: ${name}\nTelefone do cliente: ${phone}\nForma de pagamento: ${paymentMethod}`)}`;
 }
