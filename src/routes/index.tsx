@@ -195,7 +195,7 @@ function Index() {
   };
   const { data } = useSuspenseQuery(catalogQuery);
   const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({id:p.id,name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${(Number(p.price) - (p.name.trim().toLowerCase().includes("combo gg") ? 4 : 0)).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
-  const visibleTab = catalog[tab] ? tab : Object.keys(catalog).find(k=>k!=="Combos") ?? "";
+  const visibleTab = catalog[tab] ? tab : Object.keys(catalog)[0] ?? "";
   const galleryPhotos = [
     { id: "padilhas", name: "Padilhas Burguer", src: hero },
     { id: "cheddar-bacon", name: "Cheddar Bacon", src: bacon },
@@ -269,7 +269,7 @@ function Index() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div><Eyebrow>Destaques do nosso</Eyebrow><h2 className={`${display} text-6xl sm:text-7xl`}>Cardápio</h2></div>
           <div className="-mx-6 flex w-[calc(100%+3rem)] gap-2 overflow-x-auto px-6 text-xs font-bold uppercase sm:mx-0 sm:w-auto sm:gap-6 sm:border-b sm:border-border sm:px-0">
-            {Object.keys(catalog).filter((k) => k !== "Combos").map((k) => (
+            {Object.keys(catalog).map((k) => (
               <button key={k} onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2.5 sm:rounded-none sm:px-0 sm:pb-3 ${visibleTab === k ? "bg-primary text-primary-foreground sm:border-b-2 sm:border-primary sm:bg-transparent sm:text-brand" : "border border-border text-muted-foreground sm:border-0"}`}>{k}</button>
             ))}
           </div>
@@ -297,12 +297,6 @@ function Index() {
           <h2 className={`${display} max-w-2xl text-6xl`}>Mais que uma hamburgueria, uma paixão.</h2>
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">Na Padilhas Burguer, o fogo encontra ingredientes selecionados para criar camadas de sabor. Uma experiência direta, intensa e preparada com cuidado.</p>
         </div>
-      </section>
-
-      <section data-reveal className="mx-auto max-w-6xl px-6 py-16">
-        <Eyebrow>Combos especiais</Eyebrow>
-        <h2 className={`${display} text-6xl`}>Escolha o seu favorito</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">{(catalog["Combos"] ?? []).map((i) => <Card key={i.name} i={i} onAdd={addToCart} />)}</div>
       </section>
 
       <section id="contato" data-reveal className="relative mx-6 my-16 overflow-hidden rounded-2xl lg:mx-auto lg:max-w-6xl">
