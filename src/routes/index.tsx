@@ -205,11 +205,28 @@ function Index() {
     { id: "mushroom", name: "Mushroom Burger", src: mushroom },
   ];
   useEffect(() => {
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
-    }), { threshold: 0.12 });
-    document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+      elements.forEach((el) => el.classList.add("is-visible"));
+      return;
+    }
+
+    const io = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("is-visible");
+        io.unobserve(entry.target);
+      }
+    }), {
+      threshold: 0.01,
+      rootMargin: "0px 0px 100px 0px",
+    });
+
+    document.documentElement.classList.add("reveal-ready");
+    elements.forEach((el) => io.observe(el));
+    return () => {
+      io.disconnect();
+      document.documentElement.classList.remove("reveal-ready");
+    };
   }, []);
   const links = [["Início", "inicio"], ["Cardápio", "cardapio"], ["Sobre", "historia"], ["Galeria", "galeria"], ["Contato", "contato"]];
   return (
