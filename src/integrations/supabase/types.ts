@@ -81,6 +81,37 @@ export type Database = {
           },
         ]
       }
+      orders: {
+        Row: {
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          id: string
+          items: NonNullable<Json>
+          payment_method: string
+          total: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_name: string
+          customer_phone?: string
+          id?: string
+          items?: NonNullable<Json>
+          payment_method: string
+          total: number
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          id?: string
+          items?: NonNullable<Json>
+          payment_method?: string
+          total?: number
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

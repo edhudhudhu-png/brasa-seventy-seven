@@ -5,6 +5,7 @@ import { CustomerFields } from "@/components/CustomerFields";
 import { PaymentField } from "@/components/PaymentField";
 import { WhatsAppOrderButton } from "@/components/WhatsAppOrderButton";
 import { checkoutSchema, customerOrderLink } from "@/lib/order";
+import { recordOrder } from "@/lib/orders.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CatalogError, CatalogNotFound } from "@/components/CatalogPageState";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -194,6 +195,7 @@ function Index() {
     if (!checkout.success || cart.length === 0) return;
     const message = `Olá! Quero finalizar meu pedido na Padilhas Burguer:\n\nEndereço de entrega: ${deliveryAddress.trim()}\n\n${lines}\n\nSubtotal: ${money(subtotal)}\nTaxa de entrega: ${money(deliveryFee)}\nTOTAL: ${money(total)}`;
     window.open(customerOrderLink(checkout.data, message), "_blank", "noopener,noreferrer");
+    void recordOrder({ data: { name: customerName, phone: customerPhone, paymentMethod: checkout.data.paymentMethod, items: cart.map(l => ({ name: l.name, quantity: l.quantity, price: l.price })), total } }).catch(() => undefined);
   };
   const { data } = useSuspenseQuery(catalogQuery);
   const catalog: Record<string, Item[]> = Object.fromEntries(data.categories.map(cat => [cat.name, data.products.filter(p=>p.category_id===cat.id).map(p=>({id:p.id,name:p.name,desc:p.description,ingredients:p.ingredients,accompaniments:p.accompaniments,price:`R$ ${(Number(p.price) - (p.name.trim().toLowerCase().includes("combo gg") ? 4 : 0)).toFixed(2).replace('.',',')}`, ...(p.tag?{tag:p.tag}:{}), ...(resolvePhoto(p.image_path,data.images)?{img:resolvePhoto(p.image_path,data.images) ?? ""}:{})}))]));
@@ -351,7 +353,7 @@ function Index() {
 
       <footer className="border-t border-border pb-28 pt-10 md:pb-10 text-center text-sm text-muted-foreground">
         <p className="font-display text-2xl font-black italic text-foreground">PADILHAS <span className="text-brand">BURGUER</span></p>
-        <p className="mt-2">© {new Date().getFullYear()} Padilhas Burguer. Hambúrgueres e muito sabor.</p>
+        <p className="mt-2">© {new Date().getFullYear()} Padilhas Burguer. Hambúrgueres e muito sabor<Link to="/central" aria-label="Área restrita" className="cursor-default text-muted-foreground no-underline">.</Link></p>
       </footer>
 
     </div>
