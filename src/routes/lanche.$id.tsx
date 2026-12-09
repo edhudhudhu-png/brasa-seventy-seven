@@ -64,7 +64,7 @@ function ProductPage() {
               {product.ingredients && <section><h2 className="font-display text-2xl font-bold uppercase">Ingredientes</h2><p className="mt-3 whitespace-pre-line break-words leading-relaxed text-muted-foreground">{product.ingredients}</p></section>}
               {product.accompaniments && <section><h2 className="font-display text-2xl font-bold uppercase">Acompanha</h2><p className="mt-3 whitespace-pre-line break-words leading-relaxed text-muted-foreground">{product.accompaniments}</p></section>}
             </div>
-            <WhatsAppOrderButton message={order} className="mt-8 h-auto min-h-12 w-full whitespace-normal py-4 text-base font-bold"><MessageCircle />Pedir pelo WhatsApp</WhatsAppOrderButton>
+            <WhatsAppOrderButton message={order} order={{ items: [{ name: product.name, quantity: 1, price: Number(product.price) }], total: Number(product.price) }} className="mt-8 h-auto min-h-12 w-full whitespace-normal py-4 text-base font-bold"><MessageCircle />Pedir pelo WhatsApp</WhatsAppOrderButton>
           </div>
         </div>
       </main>

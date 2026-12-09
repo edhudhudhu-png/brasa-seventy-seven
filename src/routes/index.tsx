@@ -173,6 +173,8 @@ function Index() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
+  const [recordingOrder, setRecordingOrder] = useState(false);
+  const [orderError, setOrderError] = useState("");
   const checkout = checkoutSchema.safeParse({ name: customerName, phone: customerPhone, address: deliveryAddress, paymentMethod });
   const addToCart = (item: Item) => {
     const price = Number(item.price.replace(/[^0-9,]/g, "").replace(",", "."));

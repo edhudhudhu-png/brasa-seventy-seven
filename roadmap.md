@@ -12,4 +12,5 @@
 - [x] Extrair produtos dos prints e recortar as fotos dos alimentos.
 - [x] Trocar fotos e excluir produtos/categorias com confirmação.
 - [x] Restringir alterações ao administrador; conta autorizada: edhudhudhu@gmail.com.
+- [ ] Corrigir a contagem diária e registrar também os pedidos finalizados fora do carrinho; validar na central com um pedido de teste removido depois.
 - [ ] Testar os fluxos no ambiente Lovable e confirmar a execução das migrações.
