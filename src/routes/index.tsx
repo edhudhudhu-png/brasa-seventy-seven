@@ -270,7 +270,7 @@ function Index() {
             <p className="mt-6 max-w-md text-lg text-muted-foreground">Carne na chapa, ingredientes de verdade e sabor que fica na memória.</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#cardapio" className={`${btn} justify-center bg-primary text-primary-foreground hover:bg-primary/90`}>Ver cardápio <ArrowRight className="h-4 w-4" /></a>
-              <WhatsAppOrderButton message={orderMessage} className={`${btn} h-auto justify-center border border-border bg-background text-foreground hover:bg-accent`}>Fazer pedido <ArrowRight className="h-4 w-4" /></WhatsAppOrderButton>
+
             </div>
           </div>
           <div className="hero-image-in relative -mx-6 h-[390px] md:mx-0 md:h-[600px]">
